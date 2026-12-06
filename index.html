@@ -1,1093 +1,2554 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YouSimulator - YouTube Channel Simulator</title>
-    <style>
-        :root {
-            --bg-color: #0f0f0f;
-            --card-bg: #1f1f1f;
-            --text-color: #f1f1f1;
-            --text-secondary: #aaa;
-            --accent-color: #cc0000;
-            --hover-color: #272727;
-            --border-color: #3f3f3f;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessTV.org — Мировой рейтинг команд, турниры и статистика шахмат</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #1b1f23;
+      --bg-header: #2d343c;
+      --bg-card: #252b31;
+      --bg-card-hover: #2c333b;
+      --bg-subcard: #1f2429;
+      --border-color: #363e47;
+      --text-main: #e6edf3;
+      --text-muted: #929a9e;
+      --accent-blue: #4c8bf5;
+      --accent-green: #229922;
+      --accent-red: #a81c1c;
+    }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Roboto', Arial, sans-serif;
-        }
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 20px;
-            background-color: var(--bg-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            border-bottom: 1px solid var(--border-color);
-        }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #181b1f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a424b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4e5864;
+    }
 
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-weight: bold;
-            font-size: 1.2rem;
-            cursor: pointer;
-        }
+    .hltv-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
 
-        .logo-icon {
-            background-color: var(--accent-color);
-            color: white;
-            padding: 2px 8px;
-            border-radius: 4px;
-        }
+    .hltv-btn {
+      background-color: #323a42;
+      border: 1px solid #454f59;
+      color: #e6edf3;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hltv-btn:hover {
+      background-color: #3e4852;
+      border-color: #5b6773;
+    }
+    .hltv-btn-primary {
+      background-color: #2b6cb0;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    .hltv-btn-primary:hover {
+      background-color: #3182ce;
+    }
+    .hltv-btn-danger {
+      background-color: #7f1d1d;
+      border-color: #b91c1c;
+      color: #fecaca;
+    }
+    .hltv-btn-danger:hover {
+      background-color: #991b1b;
+    }
+    .hltv-btn-success {
+      background-color: #166534;
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+    .hltv-btn-success:hover {
+      background-color: #15803d;
+    }
 
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
+    .hltv-input, .hltv-select {
+      background-color: #181c20;
+      border: 1px solid #3a424b;
+      color: #e6edf3;
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+    }
+    .hltv-input:focus, .hltv-select:focus {
+      border-color: #4c8bf5;
+    }
 
-        .btn {
-            background-color: #272727;
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            padding: 8px 16px;
-            border-radius: 18px;
-            cursor: pointer;
-            font-weight: 500;
-            transition: 0.2s;
-        }
+    .player-tile {
+      background: linear-gradient(180deg, #2b323a 0%, #1c2025 100%);
+      border: 1px solid #3b444e;
+      border-radius: 3px;
+      overflow: hidden;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .player-tile:hover {
+      border-color: #5c6b7a;
+      transform: translateY(-2px);
+    }
 
-        .btn:hover {
-            background-color: #3f3f3f;
-        }
+    /* Swiss Bracket Styles (HLTV Major Group Play replica) */
+    .swiss-match-box {
+      background-color: #2c333b;
+      border: 1px solid #3f4852;
+      border-radius: 4px;
+      width: 146px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      position: relative;
+      z-index: 10;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .swiss-match-box:hover {
+      border-color: #6b7b8c;
+      background-color: #343d46;
+    }
 
-        .btn-primary {
-            background-color: var(--text-color);
-            color: var(--bg-color);
-            border: none;
-        }
+    .swiss-team-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #1f2429;
+      border: 2px solid #48525d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .swiss-team-circle.winner {
+      border-color: #2ecc71;
+      box-shadow: 0 0 8px rgba(46, 204, 113, 0.35);
+    }
+    .swiss-team-circle.loser {
+      border-color: #e74c3c;
+      opacity: 0.55;
+    }
 
-        .btn-primary:hover {
-            background-color: #d9d9d9;
-        }
+    .swiss-outcome-green {
+      background: linear-gradient(180deg, #1b8a1b 0%, #116b11 100%);
+      border: 1px solid #2ab32a;
+      border-radius: 5px;
+      z-index: 10;
+    }
+    .swiss-outcome-red {
+      background: linear-gradient(180deg, #9c1414 0%, #750d0d 100%);
+      border: 1px solid #c92424;
+      border-radius: 5px;
+      z-index: 10;
+    }
 
-        .btn-danger {
-            background-color: #8b0000;
-            color: white;
-            border: none;
-        }
+    .outcome-slot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: rgba(0, 0, 0, 0.35);
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .outcome-slot:hover {
+      transform: scale(1.08);
+    }
+    .outcome-slot.filled {
+      border-style: solid;
+      border-color: rgba(255,255,255,0.6);
+      background-color: #1b2024;
+    }
 
-        .btn-danger:hover {
-            background-color: #a00000;
-        }
+    .rating-good { color: #4ade80; }
+    .rating-avg { color: #e2e8f0; }
+    .rating-bad { color: #f87171; }
 
-        .channel-select {
-            background-color: #272727;
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            padding: 8px 12px;
-            border-radius: 8px;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .main-container {
-            display: flex;
-            flex: 1;
-        }
-
-        nav {
-            width: 220px;
-            padding: 12px;
-            border-right: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .nav-item {
-            padding: 10px 14px;
-            border-radius: 10px;
-            cursor: pointer;
-            color: var(--text-color);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .nav-item:hover, .nav-item.active {
-            background-color: var(--hover-color);
-        }
-
-        .content {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .channel-header {
-            margin-bottom: 24px;
-        }
-
-        .channel-banner {
-            width: 100%;
-            height: 180px;
-            background-color: #272727;
-            border-radius: 12px;
-            object-fit: cover;
-            margin-bottom: 16px;
-        }
-
-        .channel-details {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .channel-info-group {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .channel-avatar {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            background-color: #3f3f3f;
-            object-fit: cover;
-        }
-
-        .channel-meta h1 {
-            font-size: 1.5rem;
-            margin-bottom: 4px;
-        }
-
-        .channel-meta p {
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-        }
-
-        .sub-tabs {
-            display: flex;
-            gap: 20px;
-            border-bottom: 1px solid var(--border-color);
-            margin-top: 20px;
-            margin-bottom: 20px;
-        }
-
-        .sub-tab {
-            padding: 10px 0;
-            cursor: pointer;
-            color: var(--text-secondary);
-            border-bottom: 2px solid transparent;
-            font-weight: 500;
-        }
-
-        .sub-tab.active {
-            color: var(--text-color);
-            border-bottom-color: var(--text-color);
-        }
-
-        .video-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 20px;
-        }
-
-        .video-card {
-            display: flex;
-            flex-direction: column;
-            cursor: grab;
-            border-radius: 12px;
-            overflow: hidden;
-            background-color: var(--card-bg);
-            transition: transform 0.2s, opacity 0.2s, border-color 0.2s;
-            border: 2px solid transparent;
-        }
-
-        .video-card:active {
-            cursor: grabbing;
-        }
-
-        .video-card.dragging {
-            opacity: 0.4;
-            border-color: var(--accent-color);
-        }
-
-        .video-card.drag-over {
-            border-color: var(--text-color);
-            transform: scale(1.02);
-        }
-
-        .thumbnail-container {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            background-color: #272727;
-        }
-
-        .thumbnail {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .video-info {
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .video-title {
-            font-size: 0.95rem;
-            font-weight: 600;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-
-        .video-stats {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
-        }
-
-        .card-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 6px;
-            padding: 0 12px 12px 12px;
-        }
-
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 0.8rem;
-            border-radius: 6px;
-            cursor: pointer;
-            border: none;
-            font-weight: 500;
-        }
-
-        .btn-edit-card {
-            background-color: #3f3f3f;
-            color: white;
-        }
-
-        .btn-edit-card:hover {
-            background-color: #555;
-        }
-
-        .btn-del-card {
-            background-color: #8b0000;
-            color: white;
-        }
-
-        .btn-del-card:hover {
-            background-color: #a00000;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.8);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .modal.active {
-            display: flex;
-        }
-
-        .modal-content {
-            background-color: var(--card-bg);
-            padding: 24px;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 500px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .form-group label {
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-        }
-
-        .form-group input, .form-group select {
-            background-color: #272727;
-            border: 1px solid var(--border-color);
-            color: var(--text-color);
-            padding: 10px;
-            border-radius: 6px;
-            outline: none;
-        }
-
-        .modal-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 10px;
-        }
-
-        .modal-buttons-right {
-            display: flex;
-            gap: 10px;
-            margin-left: auto;
-        }
-    </style>
+    .modal-backdrop {
+      background-color: rgba(10, 12, 15, 0.82);
+      backdrop-filter: blur(2px);
+    }
+  </style>
 </head>
 <body>
 
-    <header>
-        <div class="logo" id="goHomeBtn">
-            <span class="logo-icon">▶</span> YouSimulator
-        </div>
-        <div class="header-actions">
-            <select id="channelSelect" class="channel-select"></select>
-            <button class="btn" id="addChannelBtn">+ Новый Канал</button>
-            <button class="btn btn-primary" id="openAdminBtn">Админ Панель</button>
-        </div>
-    </header>
+  <!-- TOP NAVIGATION BAR (HLTV STYLE) -->
+  <header class="bg-[#2d343c] border-b border-[#3e4752] sticky top-0 z-40 shadow-md">
+    <div class="max-w-[1160px] mx-auto px-3 h-12 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-6">
+        <!-- Logo -->
+        <a href="#" onclick="navigate('ranking'); return false;" class="flex items-center gap-2 text-white font-extrabold text-lg tracking-tight select-none">
+          <div class="w-7 h-7 bg-[#4c8bf5] rounded flex items-center justify-center text-white font-black text-base shadow">♞</div>
+          <span>Chess<span class="text-[#4c8bf5]">TV</span></span>
+        </a>
 
-    <div class="main-container">
-        <nav>
-            <div class="nav-item active" id="navHome">🏠 Главная</div>
-            <div class="nav-item" id="navChannel">👤 Мой Канал</div>
+        <!-- Main Nav -->
+        <nav class="hidden md:flex items-center h-12 text-[13px] font-semibold">
+          <button onclick="navigate('ranking')" id="nav-ranking" class="nav-tab h-full px-4 border-b-2 border-[#4c8bf5] text-white hover:bg-[#363e47] transition">Рейтинг</button>
+          <button onclick="navigate('players')" id="nav-players" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Игроки</button>
+          <button onclick="navigate('tournaments')" id="nav-tournaments" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Турниры</button>
+          <button onclick="navigate('matches')" id="nav-matches" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Матчи</button>
         </nav>
+      </div>
 
-        <div class="content">
-            <div id="viewHome">
-                <h2 style="margin-bottom: 16px;">Рекомендации</h2>
-                <div class="video-grid" id="homeVideoGrid"></div>
+      <!-- Right Controls: Save Status & Admin Actions -->
+      <div class="flex items-center gap-2">
+        <div id="save-indicator" class="hidden sm:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-[#38414a] px-2.5 py-1 rounded text-[#929a9e]" title="Все изменения автоматически сохраняются в браузере">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Сохранено</span>
+        </div>
+
+        <button onclick="openTeamModal()" class="hltv-btn hltv-btn-primary" title="Добавить новую команду в рейтинг">
+          <span>+ Команда</span>
+        </button>
+
+        <button onclick="openTournamentModal()" class="hltv-btn" title="Создать новый турнир со швейцарской сеткой">
+          <span>+ Турнир</span>
+        </button>
+
+        <button onclick="openStorageModal()" class="hltv-btn" title="Управление сохранением, JSONBin и бэкапами">
+          <span>💾 База</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div class="flex md:hidden border-t border-[#3a424b] bg-[#252b31] text-xs font-semibold">
+      <button onclick="navigate('ranking')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Рейтинг</button>
+      <button onclick="navigate('players')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Игроки</button>
+      <button onclick="navigate('tournaments')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Турниры</button>
+      <button onclick="navigate('matches')" class="flex-1 py-2 text-center">Матчи</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-[1160px] mx-auto px-3 py-5">
+    <div id="app-content"></div>
+  </main>
+
+  <!-- UNIVERSAL MODAL CONTAINER -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 overflow-y-auto">
+    <div id="modal-box" class="bg-[#252b31] border border-[#424c57] rounded-md shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#2d343c] border-b border-[#3e4752]">
+        <h3 id="modal-title" class="font-bold text-sm text-white">Заголовок</h3>
+        <button onclick="closeModal()" class="text-[#929a9e] hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-4 text-sm"></div>
+      <div id="modal-footer" class="px-4 py-3 bg-[#1f2429] border-t border-[#363e47] flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-[#252b31] border border-[#4c8bf5] text-white px-4 py-2.5 rounded shadow-xl text-xs font-semibold flex items-center gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEY = 'chesstv_hltv_data_v3';
+    const CLOUD_CFG_KEY = 'chesstv_jsonbin_cfg_v1';
+
+    const COUNTRIES = [
+      { code: 'RU', name: 'Россия', flag: '🇷🇺' },
+      { code: 'NO', name: 'Норвегия', flag: '🇳🇴' },
+      { code: 'US', name: 'США', flag: '🇺🇸' },
+      { code: 'IN', name: 'Индия', flag: '🇮🇳' },
+      { code: 'CN', name: 'Китай', flag: '🇨🇳' },
+      { code: 'UZ', name: 'Узбекистан', flag: '🇺🇿' },
+      { code: 'FR', name: 'Франция', flag: '🇫🇷' },
+      { code: 'PL', name: 'Польша', flag: '🇵🇱' },
+      { code: 'UA', name: 'Украина', flag: '🇺🇦' },
+      { code: 'KZ', name: 'Казахстан', flag: '🇰🇿' },
+      { code: 'BR', name: 'Бразилия', flag: '🇧🇷' },
+      { code: 'LV', name: 'Латвия', flag: '🇱🇻' },
+      { code: 'DE', name: 'Германия', flag: '🇩🇪' },
+      { code: 'AZ', name: 'Азербайджан', flag: '🇦🇿' },
+      { code: 'AM', name: 'Армения', flag: '🇦🇲' },
+      { code: 'NL', name: 'Нидерланды', flag: '🇳🇱' }
+    ];
+
+    function getFlag(code) {
+      const found = COUNTRIES.find(c => c.code === code);
+      return found ? found.flag : '🏳️';
+    }
+
+    function avatarSvg(name, bg = '#2b3440', fg = '#e6edf3') {
+      const initials = (name || '?').slice(0, 2).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${bg}"/>
+            <stop offset="100%" stop-color="#171b20"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" fill="url(#g)"/>
+        <circle cx="100" cy="74" r="34" fill="#3a4452"/>
+        <path d="M40 185 C40 135, 160 135, 160 185" fill="#3a4452"/>
+        <text x="100" y="114" font-family="Inter, sans-serif" font-size="38" font-weight="800" fill="${fg}" text-anchor="middle" opacity="0.9">${initials}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function logoSvg(tag, color1 = '#4c8bf5', color2 = '#1e293b') {
+      const label = (tag || 'TM').slice(0, 4).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${color1}"/>
+            <stop offset="100%" stop-color="${color2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M60 8 L106 26 L106 64 C106 90 84 106 60 114 C36 106 14 90 14 64 L14 26 Z" fill="url(#lg)" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3"/>
+        <text x="60" y="70" font-family="Inter, sans-serif" font-size="28" font-weight="900" fill="#ffffff" text-anchor="middle">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    // =========================================================================
+    // 2. DEFAULT SEED DATA (16 TEAMS FOR FULL SWISS + HLTV DEMO)
+    // =========================================================================
+    function createInitialData() {
+      const seedTeams = [
+        {
+          id: 'team_1',
+          name: 'NORDIC KINGS',
+          tag: 'NK',
+          points: 1000,
+          rankDelta: 0,
+          country: 'NO',
+          logo: logoSvg('NK', '#2563eb', '#0f172a'),
+          players: [
+            { id: 'p_101', nick: 'Magnus', realName: 'Magnus Carlsen', country: 'NO', elo: 2832, rating2: 1.34, accuracy: 96.4, whiteWin: 68, blackWin: 54, games: 142, photo: avatarSvg('MC', '#1d4ed8') },
+            { id: 'p_102', nick: 'Aryan', realName: 'Aryan Tari', country: 'NO', elo: 2641, rating2: 1.08, accuracy: 91.2, whiteWin: 55, blackWin: 44, games: 118, photo: avatarSvg('AT', '#1e40af') },
+            { id: 'p_103', nick: 'Christiansen', realName: 'Johan-Sebastian', country: 'NO', elo: 2635, rating2: 1.06, accuracy: 90.8, whiteWin: 54, blackWin: 43, games: 110, photo: avatarSvg('JC', '#1e3a8a') },
+            { id: 'p_104', nick: 'Hammer', realName: 'Jon Ludvig Hammer', country: 'NO', elo: 2609, rating2: 1.03, accuracy: 89.9, whiteWin: 52, blackWin: 41, games: 98, photo: avatarSvg('JH', '#172554') },
+            { id: 'p_105', nick: 'Urkedal', realName: 'Frode Urkedal', country: 'NO', elo: 2568, rating2: 0.99, accuracy: 88.7, whiteWin: 49, blackWin: 39, games: 86, photo: avatarSvg('FU', '#0f172a') }
+          ]
+        },
+        {
+          id: 'team_2',
+          name: 'TEAM SPIRIT CHESS',
+          tag: 'TS',
+          points: 945,
+          rankDelta: 1,
+          country: 'RU',
+          logo: logoSvg('TS', '#10b981', '#064e3b'),
+          players: [
+            { id: 'p_201', nick: 'Nepo', realName: 'Ian Nepomniachtchi', country: 'RU', elo: 2767, rating2: 1.24, accuracy: 94.8, whiteWin: 64, blackWin: 50, games: 135, photo: avatarSvg('IN', '#059669') },
+            { id: 'p_202', nick: 'Dubov', realName: 'Daniil Dubov', country: 'RU', elo: 2708, rating2: 1.18, accuracy: 93.1, whiteWin: 61, blackWin: 48, games: 129, photo: avatarSvg('DD', '#047857') },
+            { id: 'p_203', nick: 'Artemiev', realName: 'Vladislav Artemiev', country: 'RU', elo: 2702, rating2: 1.15, accuracy: 92.7, whiteWin: 59, blackWin: 47, games: 122, photo: avatarSvg('VA', '#065f46') },
+            { id: 'p_204', nick: 'Esipenko', realName: 'Andrey Esipenko', country: 'RU', elo: 2691, rating2: 1.12, accuracy: 92.0, whiteWin: 57, blackWin: 45, games: 115, photo: avatarSvg('AE', '#064e3b') },
+            { id: 'p_205', nick: 'Murzin', realName: 'Volodar Murzin', country: 'RU', elo: 2664, rating2: 1.09, accuracy: 91.4, whiteWin: 56, blackWin: 44, games: 104, photo: avatarSvg('VM', '#022c22') }
+          ]
+        },
+        {
+          id: 'team_3',
+          name: 'MUMBAI TITANS',
+          tag: 'MT',
+          points: 890,
+          rankDelta: -1,
+          country: 'IN',
+          logo: logoSvg('MT', '#f59e0b', '#78350f'),
+          players: [
+            { id: 'p_301', nick: 'Gukesh', realName: 'Gukesh Dommaraju', country: 'IN', elo: 2783, rating2: 1.27, accuracy: 95.3, whiteWin: 65, blackWin: 51, games: 138, photo: avatarSvg('GD', '#d97706') },
+            { id: 'p_302', nick: 'Arjun', realName: 'Arjun Erigaisi', country: 'IN', elo: 2799, rating2: 1.29, accuracy: 95.6, whiteWin: 66, blackWin: 52, games: 141, photo: avatarSvg('AE', '#b45309') },
+            { id: 'p_303', nick: 'Pragg', realName: 'Rameshbabu Praggnanandhaa', country: 'IN', elo: 2749, rating2: 1.19, accuracy: 93.9, whiteWin: 61, blackWin: 48, games: 130, photo: avatarSvg('RP', '#92400e') },
+            { id: 'p_304', nick: 'Vidit', realName: 'Vidit Gujrathi', country: 'IN', elo: 2720, rating2: 1.13, accuracy: 92.4, whiteWin: 58, blackWin: 46, games: 119, photo: avatarSvg('VG', '#78350f') },
+            { id: 'p_305', nick: 'Nihal', realName: 'Nihal Sarin', country: 'IN', elo: 2695, rating2: 1.11, accuracy: 91.8, whiteWin: 57, blackWin: 45, games: 112, photo: avatarSvg('NS', '#451a03') }
+          ]
+        },
+        {
+          id: 'team_4',
+          name: 'STARS & STRIPES',
+          tag: 'USA',
+          points: 855,
+          rankDelta: 2,
+          country: 'US',
+          logo: logoSvg('USA', '#ef4444', '#1e3a8a'),
+          players: [
+            { id: 'p_401', nick: 'Hikaru', realName: 'Hikaru Nakamura', country: 'US', elo: 2802, rating2: 1.30, accuracy: 95.8, whiteWin: 67, blackWin: 53, games: 145, photo: avatarSvg('HN', '#dc2626') },
+            { id: 'p_402', nick: 'Fabi', realName: 'Fabiano Caruana', country: 'US', elo: 2796, rating2: 1.28, accuracy: 95.5, whiteWin: 65, blackWin: 51, games: 140, photo: avatarSvg('FC', '#b91c1c') },
+            { id: 'p_403', nick: 'Wesley', realName: 'Wesley So', country: 'US', elo: 2751, rating2: 1.17, accuracy: 93.5, whiteWin: 60, blackWin: 47, games: 128, photo: avatarSvg('WS', '#991b1b') },
+            { id: 'p_404', nick: 'Levon', realName: 'Levon Aronian', country: 'US', elo: 2738, rating2: 1.15, accuracy: 93.0, whiteWin: 59, blackWin: 46, games: 124, photo: avatarSvg('LA', '#7f1d1d') },
+            { id: 'p_405', nick: 'Hans', realName: 'Hans Niemann', country: 'US', elo: 2733, rating2: 1.14, accuracy: 92.6, whiteWin: 58, blackWin: 45, games: 116, photo: avatarSvg('HN', '#450a0a') }
+          ]
+        }
+      ];
+
+      // Add 12 more teams so Swiss 16-team bracket works out of the box
+      const extraTemplates = [
+        { name: 'TASHKENT WOLVES', tag: 'TW', pts: 790, c: 'UZ', col: '#06b6d4', p: ['Nodirbek', 'Javokhir', 'Shamsiddin', 'Jakhongir', 'Yakubboev'] },
+        { name: 'PARIS GAMBIT', tag: 'PG', pts: 745, c: 'FR', col: '#8b5cf6', p: ['Alireza', 'MVL', 'Bacrot', 'Lagarde', 'Moussard'] },
+        { name: 'DRAGON DYNASTY', tag: 'DD', pts: 710, c: 'CN', col: '#e11d48', p: ['Ding', 'WeiYi', 'YuYangyi', 'BuXiangzhi', 'WangHao'] },
+        { name: 'WARSAW KNIGHTS', tag: 'WK', pts: 675, c: 'PL', col: '#f43f5e', p: ['Duda', 'Wojtaszek', 'Bartel', 'Piorun', 'Gumularz'] },
+        { name: 'KYIV ROOKS', tag: 'KR', pts: 640, c: 'UA', col: '#eab308', p: ['Ivanchuk', 'Korobov', 'Volokitin', 'Eljanov', 'Shevchenko'] },
+        { name: 'ASTANA NOMADS', tag: 'AN', pts: 605, c: 'KZ', col: '#38bdf8', p: ['Kazhgaleyev', 'Suleymenov', 'Nogerbek', 'Makhnev', 'Ansat'] },
+        { name: 'BERLIN WALL', tag: 'BW', pts: 570, c: 'DE', col: '#64748b', p: ['Keymer', 'Bluebaum', 'Donchenko', 'Kollars', 'Svane'] },
+        { name: 'BAKU FLAMES', tag: 'BF', pts: 535, c: 'AZ', col: '#f97316', p: ['Mamedyarov', 'Radjabov', 'Abasov', 'Guseinov', 'Mammadov'] },
+        { name: 'AMSTERDAM BISHOPS', tag: 'AB', pts: 500, c: 'NL', col: '#fb923c', p: ['Anish', 'Jorden', 'Warmerdam', 'Bok', 'Lami'] },
+        { name: 'FURIA CHESS', tag: 'FUR', pts: 470, c: 'BR', col: '#22c55e', p: ['Supi', 'Fier', 'Krikor', 'Mekhitarian', 'Barbosa'] },
+        { name: 'YEREVAN LIONS', tag: 'YL', pts: 440, c: 'AM', col: '#a855f7', p: ['Sargissian', 'Martirosyan', 'Hovhannisyan', 'Melkumyan', 'Petrosian'] },
+        { name: 'RIGA MAGICIANS', tag: 'RM', pts: 410, c: 'LV', col: '#9f1239', p: ['Shirov', 'Kovalenko', 'Neiksans', 'Miezis', 'Kantans'] }
+      ];
+
+      extraTemplates.forEach((tpl, idx) => {
+        const tid = 'team_' + (idx + 5);
+        seedTeams.push({
+          id: tid,
+          name: tpl.name,
+          tag: tpl.tag,
+          points: tpl.pts,
+          rankDelta: (idx % 3) - 1,
+          country: tpl.c,
+          logo: logoSvg(tpl.tag, tpl.col, '#111827'),
+          players: tpl.p.map((nick, pIdx) => ({
+            id: `p_${idx + 5}0${pIdx + 1}`,
+            nick,
+            realName: `${nick} (${tpl.tag})`,
+            country: tpl.c,
+            elo: 2720 - idx * 8 - pIdx * 12,
+            rating2: Number((1.16 - idx * 0.012 - pIdx * 0.015).toFixed(2)),
+            accuracy: Number((93.5 - idx * 0.3 - pIdx * 0.4).toFixed(1)),
+            whiteWin: 58 - idx,
+            blackWin: 46 - idx,
+            games: 95 - idx * 2,
+            photo: avatarSvg(nick, tpl.col)
+          }))
+        });
+      });
+
+      const sampleMatches = [
+        {
+          id: 'm_hist_1',
+          tournamentId: 'tour_1',
+          tournamentName: 'PGL Chess Major Singapore 2026',
+          stage: '0:0',
+          date: '2026-12-05',
+          teamAId: 'team_1',
+          teamBId: 'team_2',
+          scoreA: 2.5,
+          scoreB: 1.5,
+          boards: [
+            { board: 1, playerAId: 'p_101', playerBId: 'p_201', result: '1-0', moves: 44, accA: 97.1, accB: 93.4 },
+            { board: 2, playerAId: 'p_102', playerBId: 'p_202', result: '0.5-0.5', moves: 38, accA: 94.0, accB: 94.2 },
+            { board: 3, playerAId: 'p_103', playerBId: 'p_203', result: '0-1', moves: 51, accA: 89.5, accB: 95.1 },
+            { board: 4, playerAId: 'p_104', playerBId: 'p_204', result: '1-0', moves: 47, accA: 93.8, accB: 88.9 }
+          ]
+        }
+      ];
+
+      // Create default tournament with ONLY 0:0 seeded (1:0, 0:1 etc. empty until matches are won!)
+      const defaultSwiss = createEmptySwissBracket(seedTeams.slice(0, 16).map(t => t.id));
+
+      return {
+        teams: seedTeams,
+        matches: sampleMatches,
+        tournaments: [
+          {
+            id: 'tour_1',
+            name: 'PGL Chess Major Singapore 2026',
+            dates: '30 ноя — 14 дек 2026',
+            prize: '$1,250,000',
+            location: 'Сингапур • LAN',
+            banner: logoSvg('PGL', '#2563eb', '#0f172a'),
+            swiss: defaultSwiss
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. SWISS BRACKET STRUCTURE (EXACTLY LIKE IMAGE 2, STEP-BY-STEP)
+    // =========================================================================
+    function createEmptySwissBracket(teamIds16 = []) {
+      const makeMatches = (prefix, count, seedPairs = []) => {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          const pair = seedPairs[i] || [null, null];
+          arr.push({
+            id: `${prefix}_${i}`,
+            teamAId: pair[0] || null,
+            teamBId: pair[1] || null,
+            scoreA: 0,
+            scoreB: 0,
+            winnerId: null,
+            boards: []
+          });
+        }
+        return arr;
+      };
+
+      const r0Pairs = [];
+      for (let i = 0; i < 8; i++) {
+        r0Pairs.push([teamIds16[i * 2] || null, teamIds16[i * 2 + 1] || null]);
+      }
+
+      return {
+        r0_0: makeMatches('r0_0', 8, r0Pairs), // Only 0:0 populated at start!
+        r1_0: makeMatches('r1_0', 4),
+        r0_1: makeMatches('r0_1', 4),
+        r2_0: makeMatches('r2_0', 2),
+        r1_1: makeMatches('r1_1', 4),
+        r0_2: makeMatches('r0_2', 2),
+        r2_1: makeMatches('r2_1', 3),
+        r1_2: makeMatches('r1_2', 3),
+        r2_2: makeMatches('r2_2', 3),
+        out3_0: [null, null],
+        out3_1: [null, null, null],
+        out3_2: [null, null, null],
+        out0_3: [null, null],
+        out1_3: [null, null, null],
+        out2_3: [null, null, null]
+      };
+    }
+
+    // =========================================================================
+    // 4. STATE MANAGEMENT & PERSISTENCE (LocalStorage + Optional JSONBin)
+    // =========================================================================
+    let appData = null;
+    let route = { page: 'ranking', id: null };
+    let expandedTeamIds = new Set(['team_1']);
+    let selectedTournamentId = null;
+
+    function loadAppData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.teams)) {
+            appData = parsed;
+            if (!appData.matches) appData.matches = [];
+            if (!appData.tournaments) appData.tournaments = [];
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения localStorage:', e);
+      }
+      appData = createInitialData();
+      saveAppData(false);
+    }
+
+    function saveAppData(showIndicator = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        if (showIndicator) {
+          const el = document.getElementById('save-indicator');
+          if (el) {
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Сохранено (${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})})</span>`;
+          }
+        }
+        autoPushCloudIfEnabled();
+      } catch (e) {
+        showToast('Ошибка сохранения: превышен лимит памяти браузера. Уменьшите размер фото.', true);
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.borderColor = isError ? '#ef4444' : '#4c8bf5';
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    // Image Compressor (PC File -> Compressed DataURL so localStorage never overflows)
+    function handleImageFileUpload(fileInput, targetInputId, previewImgId, maxDim = 240) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/webp', 0.82);
+          const textInput = document.getElementById(targetInputId);
+          if (textInput) textInput.value = dataUrl;
+          const prev = document.getElementById(previewImgId);
+          if (prev) prev.src = dataUrl;
+          showToast('Картинка загружена и сжата');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function syncPreviewFromUrl(urlInputId, previewImgId) {
+      const val = document.getElementById(urlInputId)?.value?.trim();
+      const prev = document.getElementById(previewImgId);
+      if (prev && val) prev.src = val;
+    }
+
+    // =========================================================================
+    // 5. LOOKUP & SORT HELPERS
+    // =========================================================================
+    function getSortedTeams() {
+      return [...appData.teams].sort((a, b) => (b.points || 0) - (a.points || 0));
+    }
+
+    function getTeamById(id) {
+      return appData.teams.find(t => t.id === id) || null;
+    }
+
+    function getPlayerById(playerId) {
+      for (const team of appData.teams) {
+        const p = (team.players || []).find(pl => pl.id === playerId);
+        if (p) return { player: p, team };
+      }
+      return null;
+    }
+
+    function getAllPlayers() {
+      const list = [];
+      getSortedTeams().forEach((team, teamRankIdx) => {
+        (team.players || []).forEach(p => {
+          list.push({ ...p, teamId: team.id, teamName: team.name, teamTag: team.tag, teamLogo: team.logo, teamRank: teamRankIdx + 1 });
+        });
+      });
+      return list;
+    }
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 6. ROUTING
+    // =========================================================================
+    function navigate(page, id = null) {
+      route = { page, id };
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.remove('border-[#4c8bf5]', 'text-white');
+        btn.classList.add('border-transparent', 'text-[#b8c0c8]');
+      });
+      const activeBtn = document.getElementById(`nav-${page === 'team' ? 'ranking' : page === 'player' ? 'players' : page}`);
+      if (activeBtn) {
+        activeBtn.classList.add('border-[#4c8bf5]', 'text-white');
+        activeBtn.classList.remove('border-transparent', 'text-[#b8c0c8]');
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function render() {
+      const root = document.getElementById('app-content');
+      if (route.page === 'ranking') root.innerHTML = renderRankingPage();
+      else if (route.page === 'team') root.innerHTML = renderTeamProfilePage(route.id);
+      else if (route.page === 'players') root.innerHTML = renderPlayersLeaderboardPage();
+      else if (route.page === 'player') root.innerHTML = renderPlayerProfilePage(route.id);
+      else if (route.page === 'tournaments') root.innerHTML = renderTournamentsPage();
+      else if (route.page === 'matches') root.innerHTML = renderMatchesPage();
+    }
+
+    // =========================================================================
+    // 7. PAGE: WORLD TEAM RANKING (HLTV STYLE - IMAGE 1)
+    // =========================================================================
+    function toggleTeamExpand(teamId) {
+      if (expandedTeamIds.has(teamId)) expandedTeamIds.delete(teamId);
+      else expandedTeamIds.add(teamId);
+      render();
+    }
+
+    function renderRankingPage() {
+      const teams = getSortedTeams();
+      const todayStr = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              Мировой рейтинг команд по шахматам на ${todayStr}
+            </h1>
+            <p class="text-xs text-[#929a9e] mt-0.5">Нажмите на строку команды, чтобы раскрыть состав из 5 игроков, или отредактируйте команду и игроков</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openTeamModal()" class="hltv-btn hltv-btn-primary">+ Добавить команду</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${teams.length === 0 ? `
+            <div class="hltv-card p-8 text-center text-[#929a9e]">
+              Пока нет команд в рейтинге. Нажмите «+ Добавить команду».
             </div>
+          ` : teams.map((team, idx) => {
+            const rank = idx + 1;
+            const isExpanded = expandedTeamIds.has(team.id);
+            const deltaHtml = team.rankDelta > 0
+              ? `<span class="text-emerald-400 font-bold text-xs">▲ ${team.rankDelta}</span>`
+              : team.rankDelta < 0
+              ? `<span class="text-rose-400 font-bold text-xs">▼ ${Math.abs(team.rankDelta)}</span>`
+              : `<span class="text-[#78828c] font-bold text-xs">-</span>`;
 
-            <div id="viewChannel" style="display: none;">
-                <div class="channel-header">
-                    <img id="chBanner" class="channel-banner" src="" alt="Banner">
-                    <div class="channel-details">
-                        <div class="channel-info-group">
-                            <img id="chAvatar" class="channel-avatar" src="" alt="Avatar">
-                            <div class="channel-meta">
-                                <h1 id="chName">Название канала</h1>
-                                <p id="chSubs">0 подписчиков</p>
-                            </div>
-                        </div>
-                        <button class="btn" id="editChannelSettingsBtn">⚙️ Настройки канала</button>
+            return `
+              <div class="hltv-card overflow-hidden">
+                <!-- Header Row -->
+                <div onclick="toggleTeamExpand('${team.id}')" class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-[#2c333b] select-none">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-base font-extrabold text-[#b8c0c8] w-8 shrink-0">#${rank}</span>
+                    <img src="${escHtml(team.logo)}" alt="${escHtml(team.tag)}" class="w-8 h-8 object-contain rounded bg-[#1b2025] p-0.5 border border-[#38414a] shrink-0" />
+                    <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+                      <span class="font-bold text-[15px] text-white truncate">${escHtml(team.name)}</span>
+                      <span class="text-xs text-[#929a9e]">(${team.points} ChessTV points)</span>
                     </div>
+                  </div>
+
+                  <div class="flex items-center gap-3 shrink-0">
+                    ${!isExpanded ? `
+                      <div class="hidden md:flex items-center gap-1.5 mr-2">
+                        ${(team.players || []).slice(0, 5).map(p => `
+                          <span class="text-[11px] bg-[#1e2328] border border-[#363e47] px-2 py-0.5 rounded text-[#cbd5e1]">
+                            ${getFlag(p.country)} ${escHtml(p.nick)}
+                          </span>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                    <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                      <button onclick="openTeamModal('${team.id}')" class="hltv-btn !py-1 !px-2 text-[11px]" title="Редактировать команду и состав">✎ Ред.</button>
+                      <button onclick="deleteTeam('${team.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить команду">🗑</button>
+                    </div>
+                    <div class="w-6 text-right">${deltaHtml}</div>
+                  </div>
                 </div>
 
-                <div class="sub-tabs">
-                    <div class="sub-tab active" id="tabVideos">Видео</div>
-                    <div class="sub-tab" id="tabStreams">Стримы</div>
-                </div>
+                <!-- Expanded Roster Card (Matches Image 1) -->
+                ${isExpanded ? `
+                  <div class="px-3.5 pb-3 pt-1 bg-[#22272d] border-t border-[#323a43]">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mt-2">
+                      ${(team.players || []).map(p => `
+                        <div class="player-tile flex flex-col relative group">
+                          <!-- Quick Edit Player Button -->
+                          <button onclick="openPlayerModal('${team.id}', '${p.id}')" title="Редактировать игрока ${escHtml(p.nick)}"
+                            class="absolute top-1.5 right-1.5 z-10 bg-[#181c20]/90 hover:bg-[#4c8bf5] text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold opacity-85 hover:opacity-100 transition">
+                            ✎
+                          </button>
 
-                <p style="color: #666; font-size: 0.8rem; margin-bottom: 12px;">💡 Зажми карточку и перетащи её, чтобы изменить порядок роликов</p>
-                <div class="video-grid" id="channelVideoGrid"></div>
-            </div>
-        </div>
-    </div>
+                          <div onclick="navigate('player', '${p.id}')" class="cursor-pointer flex-1 flex flex-col">
+                            <div class="aspect-[4/4.2] w-full bg-[#1b2025] overflow-hidden relative">
+                              <img src="${escHtml(p.photo)}" alt="${escHtml(p.nick)}" class="w-full h-full object-cover object-top" />
+                              <div class="absolute bottom-1 left-1 bg-black/70 px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-300">
+                                ELO ${p.elo || 2500}
+                              </div>
+                            </div>
+                            <div class="py-2 px-2 bg-[#1c2126] border-t border-[#323a42] flex items-center justify-center gap-1.5">
+                              <span class="text-sm leading-none">${getFlag(p.country)}</span>
+                              <span class="text-xs font-bold text-[#e6edf3] truncate">${escHtml(p.nick)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
 
-    <!-- ADMIN MODAL -->
-    <div class="modal" id="adminModal">
-        <div class="modal-content">
-            <h2 id="modalTitle">Добавить / Редактировать контент</h2>
-            <input type="hidden" id="editVideoId" value="">
-
-            <div class="form-group">
-                <label>Канал для публикации</label>
-                <select id="adminChannelSelect"></select>
-            </div>
-
-            <div class="form-group">
-                <label>Тип контента</label>
-                <select id="contentType">
-                    <option value="video">Видео</option>
-                    <option value="stream">Стрим</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>Название</label>
-                <input type="text" id="contentTitle" placeholder="Введите название...">
-            </div>
-
-            <div class="form-group">
-                <label>Просмотры</label>
-                <input type="text" id="contentViews" placeholder="Например: 125 тыс. просмотров">
-            </div>
-
-            <div class="form-group">
-                <label>Обложка (Файл с ПК или URL)</label>
-                <input type="file" id="contentThumbFile" accept="image/*">
-                <input type="text" id="contentThumbnail" placeholder="Или ссылка на обложку (URL)">
-            </div>
-
-            <div class="modal-actions">
-                <div class="modal-buttons-right">
-                    <button class="btn" id="closeAdminBtn">Отмена</button>
-                    <button class="btn btn-primary" id="saveContentBtn">Сохранить</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CHANNEL MODAL -->
-    <div class="modal" id="channelModal">
-        <div class="modal-content">
-            <h2 id="channelModalTitle">Создать новый канал</h2>
-            <input type="hidden" id="editChannelId" value="">
-
-            <div class="form-group">
-                <label>Название канала</label>
-                <input type="text" id="newChName" placeholder="Мой игровой канал">
-            </div>
-            <div class="form-group">
-                <label>Подписчики</label>
-                <input type="text" id="newChSubs" placeholder="Например: 150 тыс.">
-            </div>
-            <div class="form-group">
-                <label>Аватарка (Файл с ПК или URL)</label>
-                <input type="file" id="newChAvatarFile" accept="image/*">
-                <input type="text" id="newChAvatar" placeholder="Или URL аватарки">
-            </div>
-            <div class="form-group">
-                <label>Баннер (Файл с ПК или URL)</label>
-                <input type="file" id="newChBannerFile" accept="image/*">
-                <input type="text" id="newChBanner" placeholder="Или URL баннера">
-            </div>
-
-            <div class="modal-actions">
-                <button class="btn btn-danger" id="deleteChannelBtn" style="display: none;">Удалить канал</button>
-                <div class="modal-buttons-right">
-                    <button class="btn" id="closeChannelBtn">Отмена</button>
-                    <button class="btn btn-primary" id="saveChannelBtn">Сохранить</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        /* ==========================================================================
-           INDEXEDDB: ОПТИМИЗИРОВАННОЕ ХРАНИЛИЩЕ ДЛЯ КАРТИНОК И МЕДИА
-           ========================================================================== */
-        const DB_NAME = 'YouSimulatorOptDB';
-        const DB_VERSION = 1;
-        const STORE_MEDIA = 'media_assets';
-
-        function openDB() {
-            return new Promise((resolve) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onupgradeneeded = (e) => {
-                    const db = e.target.result;
-                    if (!db.objectStoreNames.contains(STORE_MEDIA)) {
-                        db.createObjectStore(STORE_MEDIA, { keyPath: 'key' });
-                    }
-                };
-                req.onsuccess = (e) => resolve(e.target.result);
-                req.onerror = () => resolve(null);
-            });
-        }
-
-        async function saveMediaAsset(key, dataUrlOrFile) {
-            if (!key || !dataUrlOrFile) return;
-            try {
-                const db = await openDB();
-                if (!db) return;
-                return new Promise((res) => {
-                    const tx = db.transaction(STORE_MEDIA, 'readwrite');
-                    tx.objectStore(STORE_MEDIA).put({ key: key, value: dataUrlOrFile });
-                    tx.oncomplete = () => res();
-                    tx.onerror = () => res();
-                });
-            } catch (err) {}
-        }
-
-        async function getMediaAsset(key) {
-            if (!key) return null;
-            if (key.startsWith('http://') || key.startsWith('https://') || key.startsWith('data:image')) {
-                return key; // Если это прямой URL или legacy base64
-            }
-            try {
-                const db = await openDB();
-                if (!db) return null;
-                return new Promise((res) => {
-                    const tx = db.transaction(STORE_MEDIA, 'readonly');
-                    const req = tx.objectStore(STORE_MEDIA).get(key);
-                    req.onsuccess = () => res(req.result ? req.result.value : null);
-                    req.onerror = () => res(null);
-                });
-            } catch (err) {
-                return null;
-            }
-        }
-
-        async function deleteMediaAsset(key) {
-            if (!key || key.startsWith('http')) return;
-            try {
-                const db = await openDB();
-                if (!db) return;
-                return new Promise((res) => {
-                    const tx = db.transaction(STORE_MEDIA, 'readwrite');
-                    tx.objectStore(STORE_MEDIA).delete(key);
-                    tx.oncomplete = () => res();
-                    tx.onerror = () => res();
-                });
-            } catch (err) {}
-        }
-
-        function readFileAsDataURL(file) {
-            return new Promise((res) => {
-                if (!file) return res(null);
-                const reader = new FileReader();
-                reader.onload = (e) => res(e.target.result);
-                reader.onerror = () => res(null);
-                reader.readAsDataURL(file);
-            });
-        }
-
-        /* ==========================================================================
-           STATE & LOCALSTORAGE (ТОЛЬКО ДЛЯ ЛЕГКИХ ТЕКСТОВЫХ ДАННЫХ)
-           ========================================================================== */
-        let channels = JSON.parse(localStorage.getItem('yt_channels')) || [];
-        let videos = JSON.parse(localStorage.getItem('yt_videos')) || [];
-        let currentChannelId = localStorage.getItem('yt_current_channel') || '';
-        let activeTab = 'videos';
-        let draggedVideoId = null;
-
-        async function migrateLegacyHeavyData() {
-            // Переносим массивные Base64 строки из localStorage в IndexedDB
-            let channelsUpdated = false;
-            for (let ch of channels) {
-                if (ch.avatar && ch.avatar.startsWith('data:image')) {
-                    const key = 'avatar_' + ch.id;
-                    await saveMediaAsset(key, ch.avatar);
-                    ch.avatar = key;
-                    channelsUpdated = true;
-                }
-                if (ch.banner && ch.banner.startsWith('data:image')) {
-                    const key = 'banner_' + ch.id;
-                    await saveMediaAsset(key, ch.banner);
-                    ch.banner = key;
-                    channelsUpdated = true;
-                }
-            }
-
-            let videosUpdated = false;
-            for (let v of videos) {
-                if (!v.type) {
-                    v.type = 'video';
-                    videosUpdated = true;
-                }
-                if (v.thumbnail && v.thumbnail.startsWith('data:image')) {
-                    const key = 'thumb_' + v.id;
-                    await saveMediaAsset(key, v.thumbnail);
-                    v.thumbnail = key;
-                    videosUpdated = true;
-                }
-            }
-
-            if (channelsUpdated || videosUpdated) {
-                saveState();
-            }
-        }
-
-        function initData() {
-            if (channels.length === 0) {
-                channels.push({
-                    id: 'ch_' + Date.now(),
-                    name: 'Мой Канал',
-                    avatar: '',
-                    banner: '',
-                    subscribers: '100 тыс.'
-                });
-            }
-            if (!currentChannelId || !channels.find(c => c.id === currentChannelId)) {
-                currentChannelId = channels[0].id;
-            }
-            saveState();
-            migrateLegacyHeavyData();
-        }
-
-        function saveState() {
-            try {
-                localStorage.setItem('yt_channels', JSON.stringify(channels));
-                localStorage.setItem('yt_videos', JSON.stringify(videos));
-                localStorage.setItem('yt_current_channel', currentChannelId);
-            } catch (e) {
-                console.error("Storage error:", e);
-            }
-        }
-
-        function getCurrentChannel() {
-            return channels.find(c => c.id === currentChannelId) || channels[0];
-        }
-
-        function populateSelects() {
-            const mainSel = document.getElementById('channelSelect');
-            const adminSel = document.getElementById('adminChannelSelect');
-            if (!mainSel || !adminSel) return;
-            mainSel.innerHTML = '';
-            adminSel.innerHTML = '';
-
-            channels.forEach(ch => {
-                const opt1 = document.createElement('option');
-                opt1.value = ch.id;
-                opt1.textContent = ch.name;
-                if (ch.id === currentChannelId) opt1.selected = true;
-                mainSel.appendChild(opt1);
-
-                const opt2 = document.createElement('option');
-                opt2.value = ch.id;
-                opt2.textContent = ch.name;
-                adminSel.appendChild(opt2);
-            });
-        }
-
-        async function renderHeader() {
-            const ch = getCurrentChannel();
-            if (!ch) return;
-
-            const bannerUrl = await getMediaAsset(ch.banner);
-            const avatarUrl = await getMediaAsset(ch.avatar);
-
-            document.getElementById('chBanner').src = bannerUrl || 'https://via.placeholder.com/800x180/272727/ffffff?text=Banner';
-            document.getElementById('chAvatar').src = avatarUrl || 'https://via.placeholder.com/80/3f3f3f/ffffff?text=Avatar';
-            document.getElementById('chName').textContent = ch.name;
-            document.getElementById('chSubs').textContent = (ch.subscribers || '0') + ' подписчиков';
-        }
-
-        function createCard(video, isChannelView = false) {
-            const card = document.createElement('div');
-            card.className = 'video-card';
-            card.setAttribute('data-id', video.id);
-
-            if (isChannelView) {
-                card.setAttribute('draggable', 'true');
-            }
-
-            const imgId = 'img_' + Math.random().toString(36).substr(2, 5);
-
-            card.innerHTML = `
-                <div class="thumbnail-container">
-                    <img id="${imgId}" src="https://via.placeholder.com/320x180/272727/ffffff?text=Загрузка..." class="thumbnail" alt="Thumb">
-                </div>
-                <div class="video-info">
-                    <div class="video-title">${video.title}</div>
-                    <div class="video-stats">${video.views} • ${video.date || 'Недавно'}</div>
-                </div>
+                    <!-- Bottom Action Bar (Exact HLTV Replica) -->
+                    <div class="grid grid-cols-2 border-t border-[#343d46] mt-3 pt-2.5 text-center text-xs font-bold">
+                      <button onclick="navigate('team', '${team.id}')" class="text-[#b8c0c8] hover:text-white border-r border-[#343d46] py-0.5 transition">
+                        Профиль команды ChessTV
+                      </button>
+                      <button onclick="openTeamModal('${team.id}')" class="text-[#b8c0c8] hover:text-white py-0.5 transition">
+                        Редактировать состав и очки
+                      </button>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
             `;
+          }).join('')}
+        </div>
+      `;
+    }
 
-            // Ленивая асинхронная подгрузка картинки
-            getMediaAsset(video.thumbnail).then(resolvedUrl => {
-                const imgElem = document.getElementById(imgId);
-                if (imgElem) {
-                    imgElem.src = resolvedUrl || 'https://via.placeholder.com/320x180/272727/ffffff?text=No+Thumb';
-                }
+    // =========================================================================
+    // 8. PAGE: TEAM PROFILE (ROSTER + RECENT MATCHES + EDIT)
+    // =========================================================================
+    function renderTeamProfilePage(teamId) {
+      const team = getTeamById(teamId);
+      if (!team) {
+        return `<div class="hltv-card p-6 text-center">Команда не найдена. <button onclick="navigate('ranking')" class="hltv-btn ml-2">Назад к рейтингу</button></div>`;
+      }
+      const rank = getSortedTeams().findIndex(t => t.id === team.id) + 1;
+      const teamMatches = appData.matches.filter(m => m.teamAId === team.id || m.teamBId === team.id).reverse();
+      const avgElo = team.players?.length
+        ? Math.round(team.players.reduce((s, p) => s + (Number(p.elo) || 0), 0) / team.players.length)
+        : 0;
+
+      return `
+        <div class="mb-3">
+          <button onclick="navigate('ranking')" class="text-xs text-[#929a9e] hover:text-white">← Назад к мировому рейтингу</button>
+        </div>
+
+        <!-- Team Header Card -->
+        <div class="hltv-card p-4 sm:p-5 mb-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <img src="${escHtml(team.logo)}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain bg-[#1b2025] p-1.5 rounded border border-[#3b444e]" />
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${getFlag(team.country)}</span>
+                  <h1 class="text-xl sm:text-2xl font-extrabold text-white">${escHtml(team.name)}</h1>
+                  <span class="text-xs bg-[#1c2126] border border-[#38414a] px-2 py-0.5 rounded font-bold text-[#929a9e]">${escHtml(team.tag)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 mt-2 text-xs text-[#b8c0c8]">
+                  <div>Мировой ранг: <span class="font-extrabold text-white">#${rank}</span></div>
+                  <div>Очки рейтинга: <span class="font-extrabold text-[#4c8bf5]">${team.points} pts</span></div>
+                  <div>Средний ELO: <span class="font-extrabold text-amber-300">${avgElo}</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openTeamModal('${team.id}')" class="hltv-btn hltv-btn-primary">✎ Редактировать команду</button>
+              <button onclick="deleteTeam('${team.id}')" class="hltv-btn hltv-btn-danger">🗑 Удалить</button>
+            </div>
+          </div>
+
+          <!-- Active Lineup -->
+          <div class="mt-5 pt-4 border-t border-[#363e47]">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#929a9e]">Активный состав (${(team.players || []).length} игроков)</h2>
+              <button onclick="openPlayerModal('${team.id}', null)" class="hltv-btn !py-1 !px-2.5 text-xs">+ Добавить игрока</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              ${(team.players || []).map(p => `
+                <div class="player-tile flex flex-col relative">
+                  <div class="absolute top-1.5 right-1.5 z-10 flex gap-1">
+                    <button onclick="openPlayerModal('${team.id}', '${p.id}')" class="bg-[#181c20]/90 hover:bg-[#4c8bf5] text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold" title="Редактировать">✎</button>
+                    <button onclick="deletePlayer('${team.id}', '${p.id}')" class="bg-[#181c20]/90 hover:bg-rose-600 text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold" title="Удалить игрока">✕</button>
+                  </div>
+
+                  <div onclick="navigate('player', '${p.id}')" class="cursor-pointer">
+                    <div class="aspect-square bg-[#1a1f24] overflow-hidden">
+                      <img src="${escHtml(p.photo)}" class="w-full h-full object-cover object-top" />
+                    </div>
+                    <div class="p-2 bg-[#1c2126] border-t border-[#323a42]">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <span>${getFlag(p.country)}</span>
+                        <span class="font-bold text-xs text-white truncate">${escHtml(p.nick)}</span>
+                      </div>
+                      <div class="text-center text-[11px] text-[#929a9e] mt-1">
+                        ELO <span class="text-amber-300 font-semibold">${p.elo}</span> • R2.0 <span class="text-emerald-400 font-semibold">${p.rating2}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Matches -->
+        <div class="hltv-card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-white">Последние матчи команды</h2>
+            <button onclick="openAddStandaloneMatchModal('${team.id}')" class="hltv-btn !py-1">+ Добавить матч</button>
+          </div>
+          ${renderMatchesTable(teamMatches)}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. PAGE: PLAYERS LEADERBOARD & INDIVIDUAL PLAYER PROFILE
+    // =========================================================================
+    function renderPlayersLeaderboardPage() {
+      const players = getAllPlayers().sort((a, b) => (b.rating2 || 0) - (a.rating2 || 0));
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h1 class="text-xl font-extrabold text-white">Статистика лучших шахматистов (Rating 2.0)</h1>
+            <p class="text-xs text-[#929a9e]">Кликните по игроку для просмотра профиля или нажмите ✎ для редактирования характеристик и фото</p>
+          </div>
+        </div>
+
+        <div class="hltv-card overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e] uppercase text-[11px]">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Игрок</th>
+                <th class="py-2.5 px-3">Команда</th>
+                <th class="py-2.5 px-3 text-right">Партии</th>
+                <th class="py-2.5 px-3 text-right">FIDE ELO</th>
+                <th class="py-2.5 px-3 text-right">Точность</th>
+                <th class="py-2.5 px-3 text-right">Rating 2.0</th>
+                <th class="py-2.5 px-3 text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#303841]">
+              ${players.map((p, idx) => {
+                const rClass = p.rating2 >= 1.15 ? 'rating-good' : p.rating2 >= 1.0 ? 'rating-avg' : 'rating-bad';
+                return `
+                  <tr class="hover:bg-[#2c333b] transition">
+                    <td class="py-2 px-3 font-bold text-[#929a9e]">${idx + 1}</td>
+                    <td class="py-2 px-3">
+                      <div onclick="navigate('player', '${p.id}')" class="flex items-center gap-2.5 cursor-pointer">
+                        <img src="${escHtml(p.photo)}" class="w-7 h-7 rounded object-cover object-top bg-[#1a1f24] border border-[#3e4752]" />
+                        <div>
+                          <div class="font-bold text-white hover:text-[#4c8bf5]">${getFlag(p.country)} ${escHtml(p.nick)}</div>
+                          <div class="text-[11px] text-[#929a9e]">${escHtml(p.realName || '')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2 px-3">
+                      <div onclick="navigate('team', '${p.teamId}')" class="inline-flex items-center gap-1.5 cursor-pointer hover:text-white text-[#cbd5e1]">
+                        <img src="${escHtml(p.teamLogo)}" class="w-4 h-4 object-contain" />
+                        <span>${escHtml(p.teamName)}</span>
+                      </div>
+                    </td>
+                    <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.games || 0}</td>
+                    <td class="py-2 px-3 text-right font-bold text-amber-300">${p.elo || 2500}</td>
+                    <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.accuracy || 90}%</td>
+                    <td class="py-2 px-3 text-right font-extrabold ${rClass}">${Number(p.rating2 || 1).toFixed(2)}</td>
+                    <td class="py-2 px-3 text-right">
+                      <button onclick="openPlayerModal('${p.teamId}', '${p.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">✎ Ред.</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPlayerProfilePage(playerId) {
+      const found = getPlayerById(playerId);
+      if (!found) {
+        return `<div class="hltv-card p-6 text-center">Игрок не найден. <button onclick="navigate('players')" class="hltv-btn ml-2">К списку игроков</button></div>`;
+      }
+      const { player: p, team } = found;
+
+      // Collect board games played by this player
+      const boardGames = [];
+      appData.matches.forEach(m => {
+        (m.boards || []).forEach(b => {
+          if (b.playerAId === p.id || b.playerBId === p.id) {
+            const isA = b.playerAId === p.id;
+            const oppId = isA ? b.playerBId : b.playerAId;
+            const oppObj = getPlayerById(oppId);
+            boardGames.push({
+              matchId: m.id,
+              tournamentName: m.tournamentName,
+              date: m.date,
+              board: b.board,
+              oppNick: oppObj ? oppObj.player.nick : 'Неизвестно',
+              oppTeam: oppObj ? oppObj.team.tag : '',
+              result: b.result,
+              isA,
+              acc: isA ? b.accA : b.accB,
+              moves: b.moves
             });
+          }
+        });
+      });
 
-            if (isChannelView) {
-                card.addEventListener('dragstart', (e) => {
-                    draggedVideoId = video.id;
-                    card.classList.add('dragging');
-                    e.dataTransfer.effectAllowed = 'move';
-                });
+      return `
+        <div class="mb-3">
+          <button onclick="navigate('players')" class="text-xs text-[#929a9e] hover:text-white">← Назад к статистике игроков</button>
+        </div>
 
-                card.addEventListener('dragend', () => {
-                    card.classList.remove('dragging');
-                    document.querySelectorAll('.video-card').forEach(c => c.classList.remove('drag-over'));
-                });
+        <div class="hltv-card p-4 sm:p-5 mb-4">
+          <div class="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+            <div class="flex items-center gap-4">
+              <img src="${escHtml(p.photo)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded object-cover object-top bg-[#1a1f24] border border-[#424c57]" />
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xl">${getFlag(p.country)}</span>
+                  <h1 class="text-2xl font-extrabold text-white">${escHtml(p.nick)}</h1>
+                </div>
+                <div class="text-xs text-[#929a9e] mt-0.5">${escHtml(p.realName || 'Профессиональный шахматист')}</div>
+                <div onclick="navigate('team', '${team.id}')" class="inline-flex items-center gap-2 mt-2.5 bg-[#1c2126] hover:bg-[#2c333b] border border-[#38414a] px-2.5 py-1 rounded cursor-pointer">
+                  <img src="${escHtml(team.logo)}" class="w-4 h-4 object-contain" />
+                  <span class="text-xs font-bold text-white">${escHtml(team.name)}</span>
+                </div>
+              </div>
+            </div>
 
-                card.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    if (draggedVideoId !== video.id) {
-                        card.classList.add('drag-over');
-                    }
-                });
+            <div class="flex items-center gap-2">
+              <button onclick="openPlayerModal('${team.id}', '${p.id}')" class="hltv-btn hltv-btn-primary">✎ Редактировать игрока</button>
+              <button onclick="deletePlayer('${team.id}', '${p.id}', true)" class="hltv-btn hltv-btn-danger">🗑 Удалить</button>
+            </div>
+          </div>
 
-                card.addEventListener('dragleave', () => {
-                    card.classList.remove('drag-over');
-                });
+          <!-- HLTV Key Metrics Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-5 pt-4 border-t border-[#363e47]">
+            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+              <div class="text-[11px] text-[#929a9e] uppercase">Rating 2.0</div>
+              <div class="text-xl font-extrabold text-emerald-400 mt-0.5">${Number(p.rating2 || 1).toFixed(2)}</div>
+            </div>
+            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+              <div class="text-[11px] text-[#929a9e] uppercase">FIDE ELO</div>
+              <div class="text-xl font-extrabold text-amber-300 mt-0.5">${p.elo || 2500}</div>
+            </div>
+            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+              <div class="text-[11px] text-[#929a9e] uppercase">Точность (CAPS)</div>
+              <div class="text-xl font-extrabold text-white mt-0.5">${p.accuracy || 90}%</div>
+            </div>
+            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+              <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Белыми</div>
+              <div class="text-xl font-extrabold text-sky-400 mt-0.5">${p.whiteWin || 55}%</div>
+            </div>
+            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+              <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Чёрными</div>
+              <div class="text-xl font-extrabold text-indigo-300 mt-0.5">${p.blackWin || 45}%</div>
+            </div>
+          </div>
+        </div>
 
-                card.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    card.classList.remove('drag-over');
+        <!-- Recent Board Games -->
+        <div class="hltv-card p-4">
+          <h2 class="text-sm font-bold text-white mb-3">История партий в турнирных матчах</h2>
+          ${boardGames.length === 0 ? `
+            <p class="text-xs text-[#929a9e]">Пока нет записанных партий в матчах. Добавьте результат матча в турнире или в разделе «Матчи».</p>
+          ` : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e]">
+                    <th class="py-2 px-3">Дата</th>
+                    <th class="py-2 px-3">Турнир</th>
+                    <th class="py-2 px-3">Доска</th>
+                    <th class="py-2 px-3">Соперник</th>
+                    <th class="py-2 px-3 text-right">Точность</th>
+                    <th class="py-2 px-3 text-right">Результат</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#303841]">
+                  ${boardGames.reverse().map(g => `
+                    <tr class="hover:bg-[#2c333b]">
+                      <td class="py-2 px-3 text-[#929a9e]">${escHtml(g.date)}</td>
+                      <td class="py-2 px-3 text-white font-medium">${escHtml(g.tournamentName)}</td>
+                      <td class="py-2 px-3 text-[#cbd5e1]">Доска #${g.board}</td>
+                      <td class="py-2 px-3 font-semibold text-white">${escHtml(g.oppNick)} <span class="text-[#929a9e]">(${escHtml(g.oppTeam)})</span></td>
+                      <td class="py-2 px-3 text-right text-emerald-400">${g.acc || 92}%</td>
+                      <td class="py-2 px-3 text-right font-extrabold text-white">${escHtml(g.result)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
 
-                    if (draggedVideoId && draggedVideoId !== video.id) {
-                        const fromIndex = videos.findIndex(v => v.id === draggedVideoId);
-                        const toIndex = videos.findIndex(v => v.id === video.id);
+    // =========================================================================
+    // 10. PAGE: TOURNAMENTS & STEP-BY-STEP SWISS BRACKET (IMAGE 2)
+    // =========================================================================
+    function renderTournamentsPage() {
+      if (appData.tournaments.length === 0) {
+        return `
+          <div class="hltv-card p-8 text-center">
+            <h2 class="text-lg font-bold text-white mb-2">Нет активных турниров</h2>
+            <p class="text-xs text-[#929a9e] mb-4">Создайте турнир, выберите 16 команд из рейтинга — на старте заполнится только раунд 0:0, а дальше сетка будет продвигаться по мере ваших победных матчей.</p>
+            <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Создать турнир</button>
+          </div>
+        `;
+      }
 
-                        if (fromIndex !== -1 && toIndex !== -1) {
-                            const [movedItem] = videos.splice(fromIndex, 1);
-                            videos.splice(toIndex, 0, movedItem);
-                            saveState();
-                            renderChannel();
-                            renderHome();
-                        }
-                    }
-                });
+      if (!selectedTournamentId || !appData.tournaments.some(t => t.id === selectedTournamentId)) {
+        selectedTournamentId = appData.tournaments[0].id;
+      }
+      const tour = appData.tournaments.find(t => t.id === selectedTournamentId);
+      const tourMatches = appData.matches.filter(m => m.tournamentId === tour.id).reverse();
 
-                const actions = document.createElement('div');
-                actions.className = 'card-actions';
-                
-                const btnEdit = document.createElement('button');
-                btnEdit.className = 'btn-sm btn-edit-card';
-                btnEdit.textContent = '✏️ Изменить';
-                btnEdit.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    editContent(video.id);
-                });
+      return `
+        <!-- Tournament Selector Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${appData.tournaments.map(t => `
+              <button onclick="selectedTournamentId='${t.id}'; render();"
+                class="px-3 py-1.5 rounded text-xs font-bold border transition ${t.id === tour.id ? 'bg-[#4c8bf5] border-[#60a5fa] text-white' : 'bg-[#252b31] border-[#3a424b] text-[#b8c0c8] hover:text-white'}">
+                ${escHtml(t.name)}
+              </button>
+            `).join('')}
+          </div>
+          <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Новый турнир</button>
+        </div>
 
-                const btnDel = document.createElement('button');
-                btnDel.className = 'btn-sm btn-del-card';
-                btnDel.textContent = '🗑️ Удалить';
-                btnDel.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    removeContent(video.id);
-                });
+        <!-- Tournament Banner Card -->
+        <div class="hltv-card p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <img src="${escHtml(tour.banner || logoSvg('CUP'))}" class="w-14 h-14 rounded object-cover bg-[#1b2025] border border-[#3e4752]" />
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold text-white">${escHtml(tour.name)}</h1>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-[#929a9e] mt-1">
+                <span>📅 ${escHtml(tour.dates)}</span>
+                <span>💰 ${escHtml(tour.prize)}</span>
+                <span>📍 ${escHtml(tour.location)}</span>
+              </div>
+            </div>
+          </div>
 
-                actions.appendChild(btnEdit);
-                actions.appendChild(btnDel);
-                card.appendChild(actions);
-            }
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="seedTournamentFromRanking('${tour.id}')" class="hltv-btn" title="Залить топ-16 команд из рейтинга в 0:0 и очистить следующие стадии">
+              🔄 Залить топ-16 в 0:0
+            </button>
+            <button onclick="openTournamentModal('${tour.id}')" class="hltv-btn">✎ Ред. турнир</button>
+            <button onclick="deleteTournament('${tour.id}')" class="hltv-btn hltv-btn-danger">🗑</button>
+          </div>
+        </div>
 
-            return card;
+        <!-- SWISS BRACKET CONTAINER (EXACT REPLICA OF IMAGE 2) -->
+        <div class="hltv-card p-3 sm:p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
+            <div>
+              <h2 class="text-sm font-extrabold text-white">Group play (Швейцарская система)</h2>
+              <p class="text-[11px] text-[#929a9e]">Нажмите на любой матч (например, в 0:0), чтобы внести счёт по доскам и победителя — команда автоматически пройдёт в 1:0 / 0:1 и далее</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="resetSwissProgress('${tour.id}')" class="hltv-btn !py-1 !px-2.5 text-[11px]">Сбросить сетку до 0:0</button>
+            </div>
+          </div>
+
+          <!-- Horizontal Scrollable Bracket Canvas -->
+          <div class="overflow-x-auto pb-2">
+            ${renderSwissBracketCanvas(tour)}
+          </div>
+        </div>
+
+        <!-- Tournament Match History -->
+        <div class="hltv-card p-4">
+          <h3 class="text-sm font-bold text-white mb-3">Сыгранные матчи турнира (${tourMatches.length})</h3>
+          ${renderMatchesTable(tourMatches)}
+        </div>
+      `;
+    }
+
+    function renderSwissBracketCanvas(tour) {
+      const s = tour.swiss;
+      // Fixed coordinate layout (1080 x 560) matching Image 2
+      const W = 1080;
+      const H = 560;
+
+      // Column X positions
+      const X = {
+        c0: 14,
+        c1: 215,
+        c2: 416,
+        c3: 617,
+        c4: 830
+      };
+
+      // Y coordinates for each match card (height = 50px)
+      const Y = {
+        r0_0: [38, 98, 158, 218, 278, 338, 398, 458],
+        r1_0: [62, 122, 182, 242],
+        r0_1: [324, 384, 444, 504],
+        r2_0: [62, 122],
+        r1_1: [212, 272, 332, 392],
+        r0_2: [462, 514],
+        r2_1: [165, 225, 285],
+        r1_2: [365, 425, 485],
+        r2_2: [240, 300, 360]
+      };
+
+      // Build SVG connector lines between stages
+      const lines = [];
+      const addLine = (x1, y1, x2, y2, isWin) => {
+        const midX = (x1 + x2) / 2;
+        const color = isWin ? '#228b22' : '#9b1c1c';
+        lines.push(`<path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="2.2" stroke-dasharray="4 3" opacity="0.72" />`);
+      };
+
+      // 0:0 -> 1:0 (win) and 0:1 (loss)
+      for (let i = 0; i < 8; i++) {
+        const yFrom = Y.r0_0[i] + 25;
+        addLine(X.c0 + 146, yFrom - 6, X.c1, Y.r1_0[Math.floor(i / 2)] + 25, true);
+        addLine(X.c0 + 146, yFrom + 6, X.c1, Y.r0_1[Math.floor(i / 2)] + 25, false);
+      }
+      // 1:0 -> 2:0 and 1:1
+      for (let i = 0; i < 4; i++) {
+        const yFrom = Y.r1_0[i] + 25;
+        addLine(X.c1 + 146, yFrom - 6, X.c2, Y.r2_0[Math.floor(i / 2)] + 25, true);
+        addLine(X.c1 + 146, yFrom + 6, X.c2, Y.r1_1[i] + 25, false);
+      }
+      // 0:1 -> 1:1 and 0:2
+      for (let i = 0; i < 4; i++) {
+        const yFrom = Y.r0_1[i] + 25;
+        addLine(X.c1 + 146, yFrom - 6, X.c2, Y.r1_1[i] + 25, true);
+        addLine(X.c1 + 146, yFrom + 6, X.c2, Y.r0_2[Math.floor(i / 2)] + 25, false);
+      }
+      // 2:0 -> 3:0 box & 2:1
+      for (let i = 0; i < 2; i++) {
+        const yFrom = Y.r2_0[i] + 25;
+        addLine(X.c2 + 146, yFrom - 6, X.c3, 72, true);
+        addLine(X.c2 + 146, yFrom + 6, X.c3, Y.r2_1[i] + 25, false);
+      }
+      // 1:1 -> 2:1 and 1:2
+      for (let i = 0; i < 4; i++) {
+        const yFrom = Y.r1_1[i] + 25;
+        addLine(X.c2 + 146, yFrom - 6, X.c3, Y.r2_1[Math.min(2, i)] + 25, true);
+        addLine(X.c2 + 146, yFrom + 6, X.c3, Y.r1_2[Math.min(2, i)] + 25, false);
+      }
+      // 0:2 -> 1:2 and 0:3 box
+      for (let i = 0; i < 2; i++) {
+        const yFrom = Y.r0_2[i] + 25;
+        addLine(X.c2 + 146, yFrom - 6, X.c3, Y.r1_2[i + 1] + 25, true);
+        addLine(X.c2 + 146, yFrom + 6, X.c3, 520, false);
+      }
+      // 2:1 -> 3:1 box & 2:2
+      for (let i = 0; i < 3; i++) {
+        const yFrom = Y.r2_1[i] + 25;
+        addLine(X.c3 + 146, yFrom - 6, X.c4 - 14, 95 + i * 42, true);
+        addLine(X.c3 + 146, yFrom + 6, X.c4, Y.r2_2[i] + 25, false);
+      }
+      // 1:2 -> 2:2 & 1:3 box
+      for (let i = 0; i < 3; i++) {
+        const yFrom = Y.r1_2[i] + 25;
+        addLine(X.c3 + 146, yFrom - 6, X.c4, Y.r2_2[i] + 25, true);
+        addLine(X.c3 + 146, yFrom + 6, X.c4 - 14, 445 + i * 38, false);
+      }
+      // 2:2 -> 3:2 box & 2:3 box
+      for (let i = 0; i < 3; i++) {
+        const yFrom = Y.r2_2[i] + 25;
+        addLine(X.c4 + 146, yFrom - 6, X.c4 + 130, 195, true);
+        addLine(X.c4 + 146, yFrom + 6, X.c4 + 130, 425, false);
+      }
+
+      const renderMatchCard = (stageKey, idx, x, y) => {
+        const m = s[stageKey][idx];
+        const tA = getTeamById(m.teamAId);
+        const tB = getTeamById(m.teamBId);
+        const aClass = m.winnerId ? (m.winnerId === m.teamAId ? 'winner' : 'loser') : '';
+        const bClass = m.winnerId ? (m.winnerId === m.teamBId ? 'winner' : 'loser') : '';
+
+        return `
+          <div onclick="openSwissMatchModal('${tour.id}', '${stageKey}', ${idx})"
+               style="position:absolute; left:${x}px; top:${y}px;"
+               class="swiss-match-box"
+               title="${tA ? escHtml(tA.name) : 'TBD'} vs ${tB ? escHtml(tB.name) : 'TBD'} (Кликните для ввода счёта или выбора команд)">
+            <div class="swiss-team-circle ${aClass}">
+              ${tA ? `<img src="${escHtml(tA.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
+            </div>
+            <div class="text-center leading-tight">
+              ${m.winnerId
+                ? `<div class="text-[11px] font-extrabold text-white">${m.scoreA}:${m.scoreB}</div>`
+                : `<div class="text-[11px] font-bold text-[#929a9e]">vs</div>`
+              }
+            </div>
+            <div class="swiss-team-circle ${bClass}">
+              ${tB ? `<img src="${escHtml(tB.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
+            </div>
+          </div>
+        `;
+      };
+
+      const renderOutcomeCircle = (teamId, label = '?') => {
+        const t = getTeamById(teamId);
+        return `
+          <div class="outcome-slot ${t ? 'filled' : ''}" title="${t ? escHtml(t.name) : 'Свободный слот'}">
+            ${t ? `<img src="${escHtml(t.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-xs font-extrabold text-white/80">${label}</span>`}
+          </div>
+        `;
+      };
+
+      const renderLabel = (text, x, y) => `<div style="position:absolute; left:${x}px; top:${y}px;" class="text-[11px] font-bold text-[#b8c0c8]">${text}</div>`;
+
+      let html = `<div style="position:relative; width:${W}px; height:${H}px; background:#23282e; border-radius:4px; border:1px solid #353d46;">`;
+      html += `<svg width="${W}" height="${H}" style="position:absolute; inset:0; pointer-events:none;">${lines.join('')}</svg>`;
+
+      // Stage labels & match cards
+      html += renderLabel('0:0', X.c0, 18);
+      Y.r0_0.forEach((y, i) => { html += renderMatchCard('r0_0', i, X.c0, y); });
+
+      html += renderLabel('1:0', X.c1, 42);
+      Y.r1_0.forEach((y, i) => { html += renderMatchCard('r1_0', i, X.c1, y); });
+
+      html += renderLabel('0:1', X.c1, 304);
+      Y.r0_1.forEach((y, i) => { html += renderMatchCard('r0_1', i, X.c1, y); });
+
+      html += renderLabel('2:0', X.c2, 42);
+      Y.r2_0.forEach((y, i) => { html += renderMatchCard('r2_0', i, X.c2, y); });
+
+      html += renderLabel('1:1', X.c2, 192);
+      Y.r1_1.forEach((y, i) => { html += renderMatchCard('r1_1', i, X.c2, y); });
+
+      html += renderLabel('0:2', X.c2, 442);
+      Y.r0_2.forEach((y, i) => { html += renderMatchCard('r0_2', i, X.c2, y); });
+
+      html += renderLabel('2:1', X.c3, 145);
+      Y.r2_1.forEach((y, i) => { html += renderMatchCard('r2_1', i, X.c3, y); });
+
+      html += renderLabel('1:2', X.c3, 345);
+      Y.r1_2.forEach((y, i) => { html += renderMatchCard('r1_2', i, X.c3, y); });
+
+      html += renderLabel('2:2', X.c4, 220);
+      Y.r2_2.forEach((y, i) => { html += renderMatchCard('r2_2', i, X.c4, y); });
+
+      // GREEN QUALIFICATION BLOCKS (3:0, 3:1, 3:2) - Matches Image 2
+      html += `
+        <div class="swiss-outcome-green p-2.5 flex flex-col items-center justify-between" style="position:absolute; left:617px; top:28px; width:195px; height:92px;">
+          <div class="text-xs font-extrabold text-white">3:0 (Прошли в плей-офф)</div>
+          <div class="flex items-center justify-center gap-4 my-auto">
+            ${s.out3_0.map(id => renderOutcomeCircle(id)).join('')}
+          </div>
+        </div>
+
+        <div class="swiss-outcome-green p-2.5 flex justify-around" style="position:absolute; left:810px; top:28px; width:175px; height:172px;">
+          <div class="flex flex-col items-center justify-between">
+            <div class="text-xs font-extrabold text-white">3:1</div>
+            <div class="flex flex-col gap-2 my-auto">
+              ${s.out3_1.map(id => renderOutcomeCircle(id)).join('')}
+            </div>
+          </div>
+          <div class="flex flex-col items-center justify-between">
+            <div class="text-xs font-extrabold text-white">3:2</div>
+            <div class="flex flex-col gap-2 my-auto">
+              ${s.out3_2.map(id => renderOutcomeCircle(id)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // RED ELIMINATION BLOCKS (0:3, 1:3, 2:3) - Matches Image 2
+      html += `
+        <div class="swiss-outcome-red p-2.5 flex flex-col items-center justify-between" style="position:absolute; left:617px; top:480px; width:195px; height:74px;">
+          <div class="text-xs font-extrabold text-white">0:3 (Выбыли)</div>
+          <div class="flex items-center justify-center gap-4 my-auto">
+            ${s.out0_3.map(id => renderOutcomeCircle(id)).join('')}
+          </div>
+        </div>
+
+        <div class="swiss-outcome-red p-2.5 flex justify-around" style="position:absolute; left:810px; top:416px; width:175px; height:138px;">
+          <div class="flex flex-col items-center justify-between">
+            <div class="text-xs font-extrabold text-white">1:3</div>
+            <div class="flex flex-col gap-1.5 my-auto">
+              ${s.out1_3.map(id => renderOutcomeCircle(id)).join('')}
+            </div>
+          </div>
+          <div class="flex flex-col items-center justify-between">
+            <div class="text-xs font-extrabold text-white">2:3</div>
+            <div class="flex flex-col gap-1.5 my-auto">
+              ${s.out2_3.map(id => renderOutcomeCircle(id)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      html += `</div>`;
+      return html;
+    }
+
+    // =========================================================================
+    // 11. PAGE: ALL MATCHES & MATCH DETAILS
+    // =========================================================================
+    function renderMatchesPage() {
+      const matches = [...appData.matches].reverse();
+      return `
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h1 class="text-xl font-extrabold text-white">Результаты матчей и статистика досок</h1>
+            <p class="text-xs text-[#929a9e]">Все сыгранные командные матчи с разбивкой по 4 шахматным доскам</p>
+          </div>
+          <button onclick="openAddStandaloneMatchModal()" class="hltv-btn hltv-btn-primary">+ Добавить матч</button>
+        </div>
+        <div class="hltv-card p-4">
+          ${renderMatchesTable(matches)}
+        </div>
+      `;
+    }
+
+    function renderMatchesTable(matches) {
+      if (!matches || matches.length === 0) {
+        return `<p class="text-xs text-[#929a9e] py-3">Матчей пока нет.</p>`;
+      }
+
+      return `
+        <div class="space-y-2">
+          ${matches.map(m => {
+            const tA = getTeamById(m.teamAId);
+            const tB = getTeamById(m.teamBId);
+            const aWon = Number(m.scoreA) > Number(m.scoreB);
+            const bWon = Number(m.scoreB) > Number(m.scoreA);
+
+            return `
+              <div class="bg-[#1e2328] border border-[#343c45] hover:border-[#4b5663] rounded px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-3 text-xs text-[#929a9e]">
+                  <span class="w-20 shrink-0">${escHtml(m.date)}</span>
+                  <span class="bg-[#282f37] px-2 py-0.5 rounded text-[11px] font-semibold text-[#cbd5e1]">${escHtml(m.tournamentName || 'Товарищеский матч')}</span>
+                  ${m.stage ? `<span class="text-[11px] text-[#4c8bf5] font-bold">Стадия ${escHtml(m.stage)}</span>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-xs ${aWon ? 'text-white' : 'text-[#929a9e]'}">${tA ? escHtml(tA.name) : 'Команда A'}</span>
+                    ${tA ? `<img src="${escHtml(tA.logo)}" class="w-5 h-5 object-contain" />` : ''}
+                  </div>
+
+                  <div class="bg-[#14171a] border border-[#38414a] px-2.5 py-1 rounded text-xs font-extrabold">
+                    <span class="${aWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreA}</span>
+                    <span class="text-[#64748b] mx-1">:</span>
+                    <span class="${bWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreB}</span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    ${tB ? `<img src="${escHtml(tB.logo)}" class="w-5 h-5 object-contain" />` : ''}
+                    <span class="font-bold text-xs ${bWon ? 'text-white' : 'text-[#929a9e]'}">${tB ? escHtml(tB.name) : 'Команда B'}</span>
+                  </div>
+
+                  <div class="flex items-center gap-1 ml-2">
+                    <button onclick="openMatchDetailsModal('${m.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">Доски</button>
+                    <button onclick="deleteMatch('${m.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить матч">🗑</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. MODALS: EDIT / CREATE TEAM (WITH 5 PLAYERS + PC/URL IMAGES)
+    // =========================================================================
+    function openModal(title, bodyHtml, footerHtml, maxWidthClass = 'max-w-2xl') {
+      const box = document.getElementById('modal-box');
+      box.className = `bg-[#252b31] border border-[#424c57] rounded-md shadow-2xl w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden my-auto`;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    function openTeamModal(teamId = null) {
+      const existing = teamId ? getTeamById(teamId) : null;
+      const isEdit = Boolean(existing);
+
+      const defaultPlayers = existing
+        ? existing.players
+        : Array.from({ length: 5 }, (_, i) => ({
+            id: 'p_new_' + Date.now() + '_' + i,
+            nick: `Player_${i + 1}`,
+            realName: '',
+            country: 'RU',
+            elo: 2600 - i * 25,
+            rating2: Number((1.12 - i * 0.03).toFixed(2)),
+            accuracy: 91.5,
+            whiteWin: 56,
+            blackWin: 45,
+            games: 50,
+            photo: avatarSvg(`P${i + 1}`)
+          }));
+
+      const teamLogoVal = existing ? existing.logo : logoSvg('NEW', '#3b82f6', '#0f172a');
+
+      const body = `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47]">
+          <div class="sm:col-span-3 flex flex-col items-center justify-center gap-2">
+            <img id="tm-logo-prev" src="${escHtml(teamLogoVal)}" class="w-16 h-16 object-contain bg-[#14181c] p-1 rounded border border-[#3f4852]" />
+            <label class="hltv-btn !py-1 !px-2 text-[11px] cursor-pointer w-full justify-center">
+              📁 С ПК
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'tm-logo', 'tm-logo-prev', 180)" />
+            </label>
+          </div>
+
+          <div class="sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Название команды *</label>
+              <input id="tm-name" class="hltv-input" value="${escHtml(existing?.name || '')}" placeholder="Например: NAVI CHESS" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Тег (3-4 буквы)</label>
+                <input id="tm-tag" class="hltv-input" value="${escHtml(existing?.tag || '')}" placeholder="NAVI" maxlength="5" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Очки рейтинга</label>
+                <input id="tm-points" type="number" class="hltv-input" value="${existing?.points ?? 500}" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Страна команды</label>
+              <select id="tm-country" class="hltv-select">
+                ${COUNTRIES.map(c => `<option value="${c.code}" ${(existing?.country || 'RU') === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Изм. позиции в рейтинге (+ / -)</label>
+              <input id="tm-delta" type="number" class="hltv-input" value="${existing?.rankDelta ?? 0}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-[#929a9e] mb-1">URL логотипа (или загрузите с ПК слева)</label>
+              <input id="tm-logo" class="hltv-input text-xs" value="${escHtml(teamLogoVal)}" oninput="syncPreviewFromUrl('tm-logo', 'tm-logo-prev')" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase text-[#929a9e]">Состав игроков (можно менять ники, ELO, фото с ПК и URL)</h4>
+          </div>
+          <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+            ${defaultPlayers.map((p, idx) => `
+              <div class="bg-[#1e2328] border border-[#343c45] p-2.5 rounded grid grid-cols-1 sm:grid-cols-12 gap-2 items-center" data-player-row="${idx}" data-player-id="${escHtml(p.id)}">
+                <div class="sm:col-span-2 flex items-center gap-2">
+                  <img id="pl-prev-${idx}" src="${escHtml(p.photo)}" class="w-10 h-10 rounded object-cover object-top bg-[#14181c] border border-[#3f4852] shrink-0" />
+                  <label class="hltv-btn !py-1 !px-1.5 text-[10px] cursor-pointer" title="Загрузить фото с ПК">
+                    📁
+                    <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'pl-photo-${idx}', 'pl-prev-${idx}', 220)" />
+                  </label>
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] text-[#929a9e]">Никнейм #${idx + 1}</label>
+                  <input id="pl-nick-${idx}" class="hltv-input !py-1 text-xs" value="${escHtml(p.nick)}" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] text-[#929a9e]">Страна</label>
+                  <select id="pl-country-${idx}" class="hltv-select !py-1 text-xs">
+                    ${COUNTRIES.map(c => `<option value="${c.code}" ${p.country === c.code ? 'selected' : ''}>${c.flag} ${c.code}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] text-[#929a9e]">ELO / R2.0</label>
+                  <div class="flex gap-1">
+                    <input id="pl-elo-${idx}" type="number" class="hltv-input !py-1 !px-1.5 text-xs" value="${p.elo || 2500}" title="FIDE ELO" />
+                    <input id="pl-r2-${idx}" type="number" step="0.01" class="hltv-input !py-1 !px-1.5 text-xs" value="${p.rating2 || 1.05}" title="Rating 2.0" />
+                  </div>
+                </div>
+
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] text-[#929a9e]">URL фото игрока</label>
+                  <input id="pl-photo-${idx}" class="hltv-input !py-1 text-[11px]" value="${escHtml(p.photo)}" oninput="syncPreviewFromUrl('pl-photo-${idx}', 'pl-prev-${idx}')" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="saveTeamForm('${teamId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить команду</button>
+      `;
+
+      openModal(isEdit ? `Редактирование команды: ${existing.name}` : 'Добавить новую команду в рейтинг', body, footer, 'max-w-3xl');
+    }
+
+    function saveTeamForm(teamId) {
+      const name = document.getElementById('tm-name').value.trim();
+      if (!name) {
+        showToast('Введите название команды!', true);
+        return;
+      }
+      const tag = (document.getElementById('tm-tag').value.trim() || name.slice(0, 3)).toUpperCase();
+      const points = Number(document.getElementById('tm-points').value) || 0;
+      const country = document.getElementById('tm-country').value;
+      const rankDelta = Number(document.getElementById('tm-delta').value) || 0;
+      const logo = document.getElementById('tm-logo').value.trim() || logoSvg(tag);
+
+      const existing = teamId ? getTeamById(teamId) : null;
+      const rows = document.querySelectorAll('[data-player-row]');
+      const players = [];
+
+      rows.forEach((row, idx) => {
+        const pid = row.getAttribute('data-player-id') || ('p_' + Date.now() + '_' + idx);
+        const prevPlayer = existing?.players?.find(pl => pl.id === pid);
+        const nick = document.getElementById(`pl-nick-${idx}`).value.trim() || `Player_${idx + 1}`;
+        const pCountry = document.getElementById(`pl-country-${idx}`).value;
+        const elo = Number(document.getElementById(`pl-elo-${idx}`).value) || 2500;
+        const rating2 = Number(document.getElementById(`pl-r2-${idx}`).value) || 1.05;
+        const photo = document.getElementById(`pl-photo-${idx}`).value.trim() || avatarSvg(nick);
+
+        players.push({
+          id: pid,
+          nick,
+          realName: prevPlayer?.realName || '',
+          country: pCountry,
+          elo,
+          rating2,
+          accuracy: prevPlayer?.accuracy ?? 91.5,
+          whiteWin: prevPlayer?.whiteWin ?? 56,
+          blackWin: prevPlayer?.blackWin ?? 45,
+          games: prevPlayer?.games ?? 40,
+          photo
+        });
+      });
+
+      if (existing) {
+        existing.name = name;
+        existing.tag = tag;
+        existing.points = points;
+        existing.country = country;
+        existing.rankDelta = rankDelta;
+        existing.logo = logo;
+        existing.players = players;
+        showToast(`Команда «${name}» обновлена`);
+      } else {
+        const newId = 'team_' + Date.now();
+        appData.teams.push({
+          id: newId,
+          name,
+          tag,
+          points,
+          rankDelta,
+          country,
+          logo,
+          players
+        });
+        expandedTeamIds.add(newId);
+        showToast(`Команда «${name}» добавлена в рейтинг`);
+      }
+
+      saveAppData();
+      closeModal();
+      render();
+    }
+
+    function deleteTeam(teamId) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      if (!confirm(`Удалить команду «${team.name}» и всех её игроков?`)) return;
+
+      appData.teams = appData.teams.filter(t => t.id !== teamId);
+      // Clean references in tournaments
+      appData.tournaments.forEach(tour => {
+        const s = tour.swiss;
+        Object.keys(s).forEach(k => {
+          if (Array.isArray(s[k])) {
+            s[k].forEach((item, idx) => {
+              if (typeof item === 'string' && item === teamId) s[k][idx] = null;
+              else if (item && typeof item === 'object') {
+                if (item.teamAId === teamId) item.teamAId = null;
+                if (item.teamBId === teamId) item.teamBId = null;
+                if (item.winnerId === teamId) item.winnerId = null;
+              }
+            });
+          }
+        });
+      });
+
+      saveAppData();
+      showToast(`Команда «${team.name}» удалена`);
+      if (route.page === 'team' && route.id === teamId) navigate('ranking');
+      else render();
+    }
+
+    // =========================================================================
+    // 13. MODALS: EDIT / CREATE INDIVIDUAL PLAYER
+    // =========================================================================
+    function openPlayerModal(teamId, playerId = null) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      const existing = playerId ? (team.players || []).find(p => p.id === playerId) : null;
+      const photoVal = existing ? existing.photo : avatarSvg('NEW');
+
+      const body = `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-4 flex flex-col items-center gap-2 bg-[#1e2328] p-3 rounded border border-[#363e47]">
+            <img id="ep-photo-prev" src="${escHtml(photoVal)}" class="w-28 h-28 rounded object-cover object-top bg-[#14181c] border border-[#3f4852]" />
+            <label class="hltv-btn w-full justify-center cursor-pointer">
+              📁 Загрузить с ПК
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'ep-photo', 'ep-photo-prev', 260)" />
+            </label>
+          </div>
+
+          <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Никнейм игрока *</label>
+              <input id="ep-nick" class="hltv-input" value="${escHtml(existing?.nick || '')}" placeholder="Magnus" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Полное имя</label>
+              <input id="ep-real" class="hltv-input" value="${escHtml(existing?.realName || '')}" placeholder="Magnus Carlsen" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Страна</label>
+              <select id="ep-country" class="hltv-select">
+                ${COUNTRIES.map(c => `<option value="${c.code}" ${(existing?.country || team.country) === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Команда</label>
+              <select id="ep-team" class="hltv-select">
+                ${appData.teams.map(t => `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">FIDE ELO</label>
+              <input id="ep-elo" type="number" class="hltv-input" value="${existing?.elo ?? 2650}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">ChessTV Rating 2.0</label>
+              <input id="ep-r2" type="number" step="0.01" class="hltv-input" value="${existing?.rating2 ?? 1.10}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Точность ходов (%)</label>
+              <input id="ep-acc" type="number" step="0.1" class="hltv-input" value="${existing?.accuracy ?? 92.5}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Сыграно партий</label>
+              <input id="ep-games" type="number" class="hltv-input" value="${existing?.games ?? 50}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Белыми (%)</label>
+              <input id="ep-ww" type="number" class="hltv-input" value="${existing?.whiteWin ?? 58}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Чёрными (%)</label>
+              <input id="ep-bw" type="number" class="hltv-input" value="${existing?.blackWin ?? 46}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-[#929a9e] mb-1">Ссылка URL на фото (или загрузите с ПК)</label>
+              <input id="ep-photo" class="hltv-input text-xs" value="${escHtml(photoVal)}" oninput="syncPreviewFromUrl('ep-photo', 'ep-photo-prev')" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="savePlayerForm('${team.id}', '${playerId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить игрока</button>
+      `;
+
+      openModal(existing ? `Редактирование игрока: ${existing.nick}` : `Добавить игрока в ${team.name}`, body, footer);
+    }
+
+    function savePlayerForm(oldTeamId, playerId) {
+      const nick = document.getElementById('ep-nick').value.trim();
+      if (!nick) {
+        showToast('Введите никнейм игрока!', true);
+        return;
+      }
+      const targetTeamId = document.getElementById('ep-team').value;
+      const targetTeam = getTeamById(targetTeamId);
+      const oldTeam = getTeamById(oldTeamId);
+      if (!targetTeam) return;
+
+      const playerObj = {
+        id: playerId || ('p_' + Date.now()),
+        nick,
+        realName: document.getElementById('ep-real').value.trim(),
+        country: document.getElementById('ep-country').value,
+        elo: Number(document.getElementById('ep-elo').value) || 2500,
+        rating2: Number(document.getElementById('ep-r2').value) || 1.0,
+        accuracy: Number(document.getElementById('ep-acc').value) || 90,
+        games: Number(document.getElementById('ep-games').value) || 0,
+        whiteWin: Number(document.getElementById('ep-ww').value) || 50,
+        blackWin: Number(document.getElementById('ep-bw').value) || 40,
+        photo: document.getElementById('ep-photo').value.trim() || avatarSvg(nick)
+      };
+
+      if (playerId && oldTeam) {
+        if (oldTeamId === targetTeamId) {
+          const idx = oldTeam.players.findIndex(p => p.id === playerId);
+          if (idx !== -1) oldTeam.players[idx] = playerObj;
+        } else {
+          oldTeam.players = oldTeam.players.filter(p => p.id !== playerId);
+          targetTeam.players.push(playerObj);
         }
+      } else {
+        targetTeam.players.push(playerObj);
+      }
 
-        function renderHome() {
-            const grid = document.getElementById('homeVideoGrid');
-            if (!grid) return;
-            grid.innerHTML = '';
-            if (videos.length === 0) {
-                grid.innerHTML = '<p style="color:#aaa;">Нет видео</p>';
-                return;
-            }
-            videos.forEach(v => grid.appendChild(createCard(v, false)));
+      saveAppData();
+      closeModal();
+      showToast(`Игрок ${nick} сохранён`);
+      render();
+    }
+
+    function deletePlayer(teamId, playerId, redirectAfter = false) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      const pl = (team.players || []).find(p => p.id === playerId);
+      if (!pl) return;
+      if (!confirm(`Удалить игрока «${pl.nick}» из команды «${team.name}»?`)) return;
+
+      team.players = team.players.filter(p => p.id !== playerId);
+      saveAppData();
+      showToast(`Игрок ${pl.nick} удалён`);
+      if (redirectAfter) navigate('team', teamId);
+      else render();
+    }
+
+    // =========================================================================
+    // 14. MODALS: TOURNAMENTS & STEP-BY-STEP SWISS PROGRESSION
+    // =========================================================================
+    function openTournamentModal(tourId = null) {
+      const existing = tourId ? appData.tournaments.find(t => t.id === tourId) : null;
+      const bannerVal = existing?.banner || logoSvg('MAJOR', '#2563eb', '#0f172a');
+      const sortedTeams = getSortedTeams();
+
+      const body = `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47]">
+          <div class="sm:col-span-3 flex flex-col items-center gap-2">
+            <img id="tr-banner-prev" src="${escHtml(bannerVal)}" class="w-16 h-16 rounded object-cover bg-[#14181c] border border-[#3f4852]" />
+            <label class="hltv-btn !py-1 !px-2 text-[11px] cursor-pointer w-full justify-center">
+              📁 С ПК
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'tr-banner', 'tr-banner-prev', 200)" />
+            </label>
+          </div>
+
+          <div class="sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-[#929a9e] mb-1">Название турнира *</label>
+              <input id="tr-name" class="hltv-input" value="${escHtml(existing?.name || '')}" placeholder="Например: ChessTV Major Moscow 2026" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Даты проведения</label>
+              <input id="tr-dates" class="hltv-input" value="${escHtml(existing?.dates || '10 — 20 дек 2026')}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Призовой фонд</label>
+              <input id="tr-prize" class="hltv-input" value="${escHtml(existing?.prize || '$500,000')}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Локация / Формат</label>
+              <input id="tr-loc" class="hltv-input" value="${escHtml(existing?.location || 'Онлайн / LAN')}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">URL картинки турнира</label>
+              <input id="tr-banner" class="hltv-input text-xs" value="${escHtml(bannerVal)}" oninput="syncPreviewFromUrl('tr-banner', 'tr-banner-prev')" />
+            </div>
+          </div>
+        </div>
+
+        ${!existing ? `
+          <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-white">Стартовый посев в раунд 0:0 (выберите до 16 команд из рейтинга)</label>
+              <button type="button" onclick="document.querySelectorAll('.tr-seed-cb').forEach((c, idx) => c.checked = idx < 16)" class="hltv-btn !py-0.5 !px-2 text-[11px]">Выбрать Топ-16</button>
+            </div>
+            <p class="text-[11px] text-[#929a9e] mb-2">Внимание: при создании турнира заполняется только стадия 0:0. Стадии 1:0, 0:1 и далее останутся пустыми и будут заполняться по мере ваших победных матчей.</p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-1">
+              ${sortedTeams.map((t, i) => `
+                <label class="flex items-center gap-2 bg-[#252b31] px-2 py-1.5 rounded border border-[#343c45] cursor-pointer text-xs">
+                  <input type="checkbox" class="tr-seed-cb" value="${t.id}" ${i < 16 ? 'checked' : ''} />
+                  <span class="text-[#929a9e] font-bold">#${i + 1}</span>
+                  <span class="truncate text-white font-medium">${escHtml(t.name)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="saveTournamentForm('${tourId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить турнир</button>
+      `;
+
+      openModal(existing ? 'Редактировать турнир' : 'Создать турнир со швейцарской сеткой', body, footer);
+    }
+
+    function saveTournamentForm(tourId) {
+      const name = document.getElementById('tr-name').value.trim();
+      if (!name) {
+        showToast('Введите название турнира!', true);
+        return;
+      }
+      const dates = document.getElementById('tr-dates').value.trim();
+      const prize = document.getElementById('tr-prize').value.trim();
+      const location = document.getElementById('tr-loc').value.trim();
+      const banner = document.getElementById('tr-banner').value.trim() || logoSvg('CUP');
+
+      if (tourId) {
+        const tour = appData.tournaments.find(t => t.id === tourId);
+        if (tour) {
+          tour.name = name;
+          tour.dates = dates;
+          tour.prize = prize;
+          tour.location = location;
+          tour.banner = banner;
         }
+        showToast('Турнир обновлён');
+      } else {
+        const selectedIds = Array.from(document.querySelectorAll('.tr-seed-cb:checked')).map(cb => cb.value).slice(0, 16);
+        const newTour = {
+          id: 'tour_' + Date.now(),
+          name,
+          dates,
+          prize,
+          location,
+          banner,
+          swiss: createEmptySwissBracket(selectedIds)
+        };
+        appData.tournaments.push(newTour);
+        selectedTournamentId = newTour.id;
+        showToast('Турнир создан! Заполнен только раунд 0:0');
+      }
 
-        function renderChannel() {
-            const grid = document.getElementById('channelVideoGrid');
-            if (!grid) return;
-            grid.innerHTML = '';
-            const targetType = (activeTab === 'streams') ? 'stream' : 'video';
-            const filtered = videos.filter(v => v.channelId === currentChannelId && (v.type || 'video') === targetType);
+      saveAppData();
+      closeModal();
+      navigate('tournaments');
+    }
 
-            if (filtered.length === 0) {
-                grid.innerHTML = `<p style="color:#aaa;">Раздел пуст</p>`;
-                return;
-            }
-            filtered.forEach(v => grid.appendChild(createCard(v, true)));
+    function seedTournamentFromRanking(tourId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      if (!confirm('Залить топ-16 команд из текущего рейтинга в раунд 0:0 и очистить следующие стадии?')) return;
+      const top16 = getSortedTeams().slice(0, 16).map(t => t.id);
+      tour.swiss = createEmptySwissBracket(top16);
+      saveAppData();
+      showToast('Топ-16 команд залиты в 0:0');
+      render();
+    }
+
+    function resetSwissProgress(tourId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      if (!confirm('Очистить все результаты и стадии 1:0, 0:1 и далее, оставив только команды в 0:0?')) return;
+      const current0Teams = [];
+      tour.swiss.r0_0.forEach(m => {
+        current0Teams.push(m.teamAId || null);
+        current0Teams.push(m.teamBId || null);
+      });
+      tour.swiss = createEmptySwissBracket(current0Teams);
+      saveAppData();
+      showToast('Сетка сброшена до стартового раунда 0:0');
+      render();
+    }
+
+    function deleteTournament(tourId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      if (!confirm(`Удалить турнир «${tour.name}»?`)) return;
+      appData.tournaments = appData.tournaments.filter(t => t.id !== tourId);
+      saveAppData();
+      showToast('Турнир удалён');
+      render();
+    }
+
+    // =========================================================================
+    // 15. SWISS MATCH MODAL & STEP-BY-STEP ADVANCEMENT LOGIC
+    // =========================================================================
+    const SWISS_TRANSITIONS = {
+      r0_0: { win: 'r1_0', loss: 'r0_1', label: '0:0' },
+      r1_0: { win: 'r2_0', loss: 'r1_1', label: '1:0' },
+      r0_1: { win: 'r1_1', loss: 'r0_2', label: '0:1' },
+      r2_0: { win: 'out3_0', loss: 'r2_1', label: '2:0' },
+      r1_1: { win: 'r2_1', loss: 'r1_2', label: '1:1' },
+      r0_2: { win: 'r1_2', loss: 'out0_3', label: '0:2' },
+      r2_1: { win: 'out3_1', loss: 'r2_2', label: '2:1' },
+      r1_2: { win: 'r2_2', loss: 'out1_3', label: '1:2' },
+      r2_2: { win: 'out3_2', loss: 'out2_3', label: '2:2' }
+    };
+
+    function placeTeamInNextSwissBucket(swiss, targetKey, teamId) {
+      if (!teamId || !swiss[targetKey]) return;
+      if (targetKey.startsWith('out')) {
+        // Check if already placed
+        if (swiss[targetKey].includes(teamId)) return;
+        const emptyIdx = swiss[targetKey].findIndex(x => x === null);
+        if (emptyIdx !== -1) swiss[targetKey][emptyIdx] = teamId;
+      } else {
+        // Check if already in one of the matches in targetKey
+        const alreadyIn = swiss[targetKey].some(m => m.teamAId === teamId || m.teamBId === teamId);
+        if (alreadyIn) return;
+        for (const m of swiss[targetKey]) {
+          if (!m.teamAId) { m.teamAId = teamId; return; }
+          if (!m.teamBId) { m.teamBId = teamId; return; }
         }
+      }
+    }
 
-        const adminModal = document.getElementById('adminModal');
+    function openSwissMatchModal(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      const stageInfo = SWISS_TRANSITIONS[stageKey];
+      const allTeams = getSortedTeams();
 
-        document.getElementById('openAdminBtn').addEventListener('click', () => {
-            document.getElementById('modalTitle').textContent = 'Добавить контент';
-            document.getElementById('editVideoId').value = '';
-            document.getElementById('contentTitle').value = '';
-            document.getElementById('contentViews').value = '';
-            document.getElementById('contentThumbnail').value = '';
-            document.getElementById('contentThumbFile').value = '';
-            document.getElementById('contentType').value = 'video';
-            adminModal.classList.add('active');
+      const tA = getTeamById(m.teamAId);
+      const tB = getTeamById(m.teamBId);
+
+      const renderBoardRows = () => {
+        return [1, 2, 3, 4].map(bNum => {
+          const existingBoard = (m.boards || []).find(b => b.board === bNum) || { result: bNum <= 2 ? '1-0' : '0.5-0.5', accA: 94.2, accB: 91.8 };
+          const pA = tA?.players?.[bNum - 1];
+          const pB = tB?.players?.[bNum - 1];
+          return `
+            <div class="grid grid-cols-12 gap-2 items-center bg-[#1b2025] px-2.5 py-1.5 rounded border border-[#323a42] text-xs">
+              <div class="col-span-1 font-bold text-[#929a9e]">#${bNum}</div>
+              <div class="col-span-4 truncate text-white font-medium">${pA ? escHtml(pA.nick) : 'Игрок A' + bNum}</div>
+              <div class="col-span-3">
+                <select id="sw-b-res-${bNum}" class="hltv-select !py-1 text-xs font-bold text-center" onchange="recalcSwissScoreFromBoards()">
+                  <option value="1-0" ${existingBoard.result === '1-0' ? 'selected' : ''}>1 - 0 (Победа A)</option>
+                  <option value="0.5-0.5" ${existingBoard.result === '0.5-0.5' ? 'selected' : ''}>½ - ½ (Ничья)</option>
+                  <option value="0-1" ${existingBoard.result === '0-1' ? 'selected' : ''}>0 - 1 (Победа B)</option>
+                </select>
+              </div>
+              <div class="col-span-4 truncate text-right text-white font-medium">${pB ? escHtml(pB.nick) : 'Игрок B' + bNum}</div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      const body = `
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
+          <div class="text-xs text-[#929a9e] mb-2">
+            Стадия <span class="text-white font-bold">${stageInfo.label}</span> • Победитель отправится в <span class="text-emerald-400 font-bold">${stageInfo.win.replace('r','').replace('out','').replace('_',' : ')}</span>, проигравший — в <span class="text-rose-400 font-bold">${stageInfo.loss.replace('r','').replace('out','').replace('_',' : ')}</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Команда 1 (Слот A)</label>
+              <select id="sw-team-a" class="hltv-select" onchange="refreshSwissBoardsPreview('${tourId}', '${stageKey}', ${matchIdx})">
+                <option value="">-- Пусто (?) --</option>
+                ${allTeams.map(t => `<option value="${t.id}" ${m.teamAId === t.id ? 'selected' : ''}>${escHtml(t.name)} (${t.points} pts)</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Команда 2 (Слот B)</label>
+              <select id="sw-team-b" class="hltv-select" onchange="refreshSwissBoardsPreview('${tourId}', '${stageKey}', ${matchIdx})">
+                <option value="">-- Пусто (?) --</option>
+                ${allTeams.map(t => `<option value="${t.id}" ${m.teamBId === t.id ? 'selected' : ''}>${escHtml(t.name)} (${t.points} pts)</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase text-[#929a9e]">Партии на 4 досках (автоподсчёт счёта матча)</h4>
+          </div>
+          <div id="sw-boards-container" class="space-y-1.5">
+            ${renderBoardRows()}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47] items-center">
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Команды 1</label>
+            <input id="sw-score-a" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreA : 2.5}" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Команды 2</label>
+            <input id="sw-score-b" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreB : 1.5}" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Статус / Победитель</label>
+            <select id="sw-winner-mode" class="hltv-select font-bold">
+              <option value="auto" selected>По счёту (Завершить матч)</option>
+              <option value="pending">Матч ещё не сыгран</option>
+            </select>
+          </div>
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="saveSwissMatchResult('${tourId}', '${stageKey}', ${matchIdx})" class="hltv-btn hltv-btn-success">✓ Сохранить результат и продвинуть в сетке</button>
+      `;
+
+      openModal(`Матч сетки (${stageInfo.label}) — ${tour.name}`, body, footer);
+    }
+
+    function recalcSwissScoreFromBoards() {
+      let sA = 0;
+      let sB = 0;
+      [1, 2, 3, 4].forEach(b => {
+        const val = document.getElementById(`sw-b-res-${b}`)?.value;
+        if (val === '1-0') sA += 1;
+        else if (val === '0-1') sB += 1;
+        else if (val === '0.5-0.5') { sA += 0.5; sB += 0.5; }
+      });
+      const elA = document.getElementById('sw-score-a');
+      const elB = document.getElementById('sw-score-b');
+      if (elA) elA.value = sA;
+      if (elB) elB.value = sB;
+    }
+
+    function refreshSwissBoardsPreview(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      m.teamAId = document.getElementById('sw-team-a').value || null;
+      m.teamBId = document.getElementById('sw-team-b').value || null;
+      openSwissMatchModal(tourId, stageKey, matchIdx);
+    }
+
+    function saveSwissMatchResult(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      const stageInfo = SWISS_TRANSITIONS[stageKey];
+
+      const teamAId = document.getElementById('sw-team-a').value || null;
+      const teamBId = document.getElementById('sw-team-b').value || null;
+      const scoreA = Number(document.getElementById('sw-score-a').value) || 0;
+      const scoreB = Number(document.getElementById('sw-score-b').value) || 0;
+      const mode = document.getElementById('sw-winner-mode').value;
+
+      m.teamAId = teamAId;
+      m.teamBId = teamBId;
+
+      if (mode === 'pending' || !teamAId || !teamBId) {
+        m.scoreA = 0;
+        m.scoreB = 0;
+        m.winnerId = null;
+        saveAppData();
+        closeModal();
+        render();
+        showToast('Слоты команд в матче обновлены');
+        return;
+      }
+
+      if (scoreA === scoreB) {
+        showToast('В швейцарской сетке должен быть победитель (добавьте тай-брейк, например 2.5 : 1.5)!', true);
+        return;
+      }
+
+      const winnerId = scoreA > scoreB ? teamAId : teamBId;
+      const loserId = scoreA > scoreB ? teamBId : teamAId;
+
+      const tA = getTeamById(teamAId);
+      const tB = getTeamById(teamBId);
+
+      const boards = [1, 2, 3, 4].map(bNum => ({
+        board: bNum,
+        playerAId: tA?.players?.[bNum - 1]?.id || null,
+        playerBId: tB?.players?.[bNum - 1]?.id || null,
+        result: document.getElementById(`sw-b-res-${bNum}`).value,
+        moves: 35 + bNum * 4,
+        accA: Number((92 + Math.random() * 5).toFixed(1)),
+        accB: Number((90 + Math.random() * 5).toFixed(1))
+      }));
+
+      m.scoreA = scoreA;
+      m.scoreB = scoreB;
+      m.winnerId = winnerId;
+      m.boards = boards;
+
+      // Advance winner and loser into NEXT stage (step-by-step!)
+      placeTeamInNextSwissBucket(tour.swiss, stageInfo.win, winnerId);
+      placeTeamInNextSwissBucket(tour.swiss, stageInfo.loss, loserId);
+
+      // Record in global match history
+      const histId = `sw_${tour.id}_${stageKey}_${matchIdx}`;
+      const existingHistIdx = appData.matches.findIndex(hm => hm.id === histId);
+      const matchRecord = {
+        id: histId,
+        tournamentId: tour.id,
+        tournamentName: tour.name,
+        stage: stageInfo.label,
+        date: new Date().toISOString().slice(0, 10),
+        teamAId,
+        teamBId,
+        scoreA,
+        scoreB,
+        boards
+      };
+      if (existingHistIdx !== -1) appData.matches[existingHistIdx] = matchRecord;
+      else appData.matches.push(matchRecord);
+
+      // Small ranking points bonus for winner
+      const winTeam = getTeamById(winnerId);
+      if (winTeam) winTeam.points = (winTeam.points || 0) + 12;
+
+      saveAppData();
+      closeModal();
+      render();
+      showToast(`Победа ${winTeam?.name || ''}! Команда продвинута в ${stageInfo.win.replace('r','').replace('out','').replace('_',':')}`);
+    }
+
+    // =========================================================================
+    // 16. STANDALONE MATCH MODAL & BOARD DETAILS MODAL
+    // =========================================================================
+    function openAddStandaloneMatchModal(preselectedTeamAId = null) {
+      const teams = getSortedTeams();
+      if (teams.length < 2) {
+        showToast('Добавьте минимум 2 команды в рейтинг!', true);
+        return;
+      }
+      const tAId = preselectedTeamAId || teams[0].id;
+      const tBId = teams.find(t => t.id !== tAId)?.id || teams[1].id;
+
+      const body = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Команда 1</label>
+            <select id="sm-team-a" class="hltv-select">
+              ${teams.map(t => `<option value="${t.id}" ${t.id === tAId ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Команда 2</label>
+            <select id="sm-team-b" class="hltv-select">
+              ${teams.map(t => `<option value="${t.id}" ${t.id === tBId ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Турнир / Лига</label>
+            <input id="sm-tour" class="hltv-input" value="${escHtml(appData.tournaments[0]?.name || 'ChessTV Pro League')}" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Дата</label>
+            <input id="sm-date" type="date" class="hltv-input" value="${new Date().toISOString().slice(0, 10)}" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[#929a9e]">Результаты по 4 доскам:</div>
+          ${[1, 2, 3, 4].map(b => `
+            <div class="flex items-center justify-between bg-[#1e2328] px-3 py-1.5 rounded border border-[#343c45] text-xs">
+              <span class="font-bold text-[#929a9e]">Доска #${b}</span>
+              <select id="sm-b-${b}" class="hltv-select !w-48 !py-1">
+                <option value="1-0" ${b <= 2 ? 'selected' : ''}>1 - 0 (Победа Команды 1)</option>
+                <option value="0.5-0.5" ${b === 3 ? 'selected' : ''}>½ - ½ (Ничья)</option>
+                <option value="0-1" ${b === 4 ? 'selected' : ''}>0 - 1 (Победа Команды 2)</option>
+              </select>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="saveStandaloneMatch()" class="hltv-btn hltv-btn-primary">💾 Сохранить матч</button>
+      `;
+
+      openModal('Добавить результат матча', body, footer);
+    }
+
+    function saveStandaloneMatch() {
+      const teamAId = document.getElementById('sm-team-a').value;
+      const teamBId = document.getElementById('sm-team-b').value;
+      if (teamAId === teamBId) {
+        showToast('Выберите две разные команды!', true);
+        return;
+      }
+      const tA = getTeamById(teamAId);
+      const tB = getTeamById(teamBId);
+      let scoreA = 0;
+      let scoreB = 0;
+      const boards = [1, 2, 3, 4].map(b => {
+        const res = document.getElementById(`sm-b-${b}`).value;
+        if (res === '1-0') scoreA += 1;
+        else if (res === '0-1') scoreB += 1;
+        else { scoreA += 0.5; scoreB += 0.5; }
+        return {
+          board: b,
+          playerAId: tA?.players?.[b - 1]?.id || null,
+          playerBId: tB?.players?.[b - 1]?.id || null,
+          result: res,
+          moves: 40 + b * 3,
+          accA: 94.1,
+          accB: 91.7
+        };
+      });
+
+      appData.matches.push({
+        id: 'm_' + Date.now(),
+        tournamentId: null,
+        tournamentName: document.getElementById('sm-tour').value.trim() || 'ChessTV Match',
+        stage: '',
+        date: document.getElementById('sm-date').value,
+        teamAId,
+        teamBId,
+        scoreA,
+        scoreB,
+        boards
+      });
+
+      if (scoreA > scoreB && tA) tA.points += 10;
+      else if (scoreB > scoreA && tB) tB.points += 10;
+
+      saveAppData();
+      closeModal();
+      render();
+      showToast('Матч добавлен в статистику');
+    }
+
+    function openMatchDetailsModal(matchId) {
+      const m = appData.matches.find(x => x.id === matchId);
+      if (!m) return;
+      const tA = getTeamById(m.teamAId);
+      const tB = getTeamById(m.teamBId);
+
+      const body = `
+        <div class="flex items-center justify-between bg-[#1e2328] p-3.5 rounded border border-[#363e47]">
+          <div class="flex items-center gap-2.5">
+            ${tA ? `<img src="${escHtml(tA.logo)}" class="w-9 h-9 object-contain" />` : ''}
+            <span class="font-extrabold text-sm text-white">${tA ? escHtml(tA.name) : 'Команда A'}</span>
+          </div>
+          <div class="text-lg font-black text-white bg-[#14171a] px-3 py-1 rounded border border-[#3f4852]">
+            ${m.scoreA} : ${m.scoreB}
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="font-extrabold text-sm text-white">${tB ? escHtml(tB.name) : 'Команда B'}</span>
+            ${tB ? `<img src="${escHtml(tB.logo)}" class="w-9 h-9 object-contain" />` : ''}
+          </div>
+        </div>
+
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e]">
+              <th class="py-2 px-2.5">Доска</th>
+              <th class="py-2 px-2.5">Белые / Игрок 1</th>
+              <th class="py-2 px-2.5 text-center">Счёт</th>
+              <th class="py-2 px-2.5 text-right">Чёрные / Игрок 2</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#303841]">
+            ${(m.boards || []).map(b => {
+              const pA = getPlayerById(b.playerAId)?.player;
+              const pB = getPlayerById(b.playerBId)?.player;
+              return `
+                <tr>
+                  <td class="py-2 px-2.5 font-bold text-[#929a9e]">#${b.board}</td>
+                  <td class="py-2 px-2.5 font-semibold text-white">${pA ? `${getFlag(pA.country)} ${escHtml(pA.nick)}` : 'Игрок A'} <span class="text-[10px] text-[#929a9e]">(${b.accA || 93}%)</span></td>
+                  <td class="py-2 px-2.5 text-center font-extrabold text-amber-300">${escHtml(b.result)}</td>
+                  <td class="py-2 px-2.5 text-right font-semibold text-white"><span class="text-[10px] text-[#929a9e]">(${b.accB || 91}%)</span> ${pB ? `${escHtml(pB.nick)} ${getFlag(pB.country)}` : 'Игрок B'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      openModal(`Статистика матча по доскам • ${m.tournamentName}`, body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
+    }
+
+    function deleteMatch(matchId) {
+      if (!confirm('Удалить этот матч из истории?')) return;
+      appData.matches = appData.matches.filter(m => m.id !== matchId);
+      saveAppData();
+      showToast('Матч удалён');
+      render();
+    }
+
+    // =========================================================================
+    // 17. STORAGE, BACKUP & OPTIONAL JSONBIN.IO SYNC MODAL
+    // =========================================================================
+    function getCloudConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    async function autoPushCloudIfEnabled() {
+      const cfg = getCloudConfig();
+      if (!cfg.autoSync || !cfg.binId || !cfg.apiKey) return;
+      try {
+        await fetch(`https://api.jsonbin.io/v3/b/${cfg.binId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': cfg.apiKey
+          },
+          body: JSON.stringify(appData)
         });
+      } catch (e) {
+        console.warn('JSONBin auto-sync failed:', e);
+      }
+    }
 
-        document.getElementById('closeAdminBtn').addEventListener('click', () => adminModal.classList.remove('active'));
+    function openStorageModal() {
+      const cfg = getCloudConfig();
+      const jsonStr = JSON.stringify(appData, null, 2);
 
-        async function editContent(id) {
-            const v = videos.find(item => item.id === id);
-            if (!v) return;
-            document.getElementById('modalTitle').textContent = 'Редактировать контент';
-            document.getElementById('editVideoId').value = v.id;
-            document.getElementById('adminChannelSelect').value = v.channelId || currentChannelId;
-            document.getElementById('contentType').value = v.type || 'video';
-            document.getElementById('contentTitle').value = v.title;
-            document.getElementById('contentViews').value = v.views;
-            document.getElementById('contentThumbFile').value = '';
-            
-            const thumbUrl = await getMediaAsset(v.thumbnail);
-            document.getElementById('contentThumbnail').value = (thumbUrl && thumbUrl.startsWith('http')) ? thumbUrl : '';
-            adminModal.classList.add('active');
+      const body = `
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2">
+          <div class="text-xs font-bold text-emerald-400">✓ Автосохранение в браузере (LocalStorage) активно</div>
+          <p class="text-xs text-[#929a9e]">Все добавленные вами команды, игроки, картинки и турнирные сетки автоматически сохраняются после обновления страницы.</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="downloadJsonBackup()" class="hltv-btn hltv-btn-primary">⬇ Скачать бэкап (.json)</button>
+            <label class="hltv-btn cursor-pointer">
+              ⬆ Загрузить из .json
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonBackup(this)" />
+            </label>
+            <button onclick="resetAllToDefault()" class="hltv-btn hltv-btn-danger">Сбросить до заводских данных</button>
+          </div>
+        </div>
+
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2">
+          <div class="text-xs font-bold text-white">Облачная синхронизация JSONBin.io (опционально для Vercel)</div>
+          <p class="text-[11px] text-[#929a9e]">Если хотите, чтобы изменения синхронизировались между разными устройствами без бэкенда, укажите Bin ID и Master Key с сайта jsonbin.io.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-[#929a9e] mb-1">JSONBin Bin ID</label>
+              <input id="jb-bin" class="hltv-input text-xs" value="${escHtml(cfg.binId || '')}" placeholder="674a..." />
+            </div>
+            <div>
+              <label class="block text-[10px] text-[#929a9e] mb-1">X-Master-Key</label>
+              <input id="jb-key" type="password" class="hltv-input text-xs" value="${escHtml(cfg.apiKey || '')}" placeholder="$2a$10$..." />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="flex items-center gap-2 text-xs text-[#cbd5e1] cursor-pointer">
+              <input id="jb-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''} />
+              <span>Автоматически отправлять в JSONBin при изменениях</span>
+            </label>
+            <div class="flex gap-1.5">
+              <button onclick="saveCloudCfgAndPush()" class="hltv-btn hltv-btn-success !py-1">Сохранить и выгрузить</button>
+              <button onclick="pullFromCloud()" class="hltv-btn !py-1">Загрузить из облака</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      openModal('Управление сохранением и базой данных', body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
+    }
+
+    function downloadJsonBackup() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chesstv-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.teams)) throw new Error('Неверный формат');
+          appData = parsed;
+          saveAppData();
+          closeModal();
+          render();
+          showToast('База данных успешно восстановлена из файла!');
+        } catch (err) {
+          showToast('Ошибка чтения JSON файла', true);
         }
+      };
+      reader.readAsText(file);
+    }
 
-        async function removeContent(id) {
-            if (confirm('Точно удалить этот ролик/стрим?')) {
-                const targetVid = videos.find(v => v.id === id);
-                if (targetVid && targetVid.thumbnail) {
-                    await deleteMediaAsset(targetVid.thumbnail);
-                }
-                videos = videos.filter(v => v.id !== id);
-                saveState();
-                renderChannel();
-                renderHome();
-            }
+    function resetAllToDefault() {
+      if (!confirm('Сбросить все команды, игроков и турниры к начальным демо-данным?')) return;
+      appData = createInitialData();
+      saveAppData();
+      closeModal();
+      render();
+      showToast('Данные сброшены к начальным');
+    }
+
+    async function saveCloudCfgAndPush() {
+      const binId = document.getElementById('jb-bin').value.trim();
+      const apiKey = document.getElementById('jb-key').value.trim();
+      const autoSync = document.getElementById('jb-auto').checked;
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ binId, apiKey, autoSync }));
+
+      if (!binId || !apiKey) {
+        showToast('Настройки сохранены (укажите Bin ID и Key для облака)');
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Key': apiKey },
+          body: JSON.stringify(appData)
+        });
+        if (!res.ok) throw new Error();
+        showToast('База успешно выгружена в JSONBin!');
+      } catch {
+        showToast('Ошибка отправки в JSONBin. Проверьте Bin ID и Master Key', true);
+      }
+    }
+
+    async function pullFromCloud() {
+      const binId = document.getElementById('jb-bin').value.trim();
+      const apiKey = document.getElementById('jb-key').value.trim();
+      if (!binId || !apiKey) {
+        showToast('Введите Bin ID и Master Key', true);
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+          headers: { 'X-Master-Key': apiKey }
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data && data.record && Array.isArray(data.record.teams)) {
+          appData = data.record;
+          saveAppData();
+          closeModal();
+          render();
+          showToast('База загружена из JSONBin!');
         }
+      } catch {
+        showToast('Не удалось загрузить данные из JSONBin', true);
+      }
+    }
 
-        document.getElementById('saveContentBtn').addEventListener('click', async () => {
-            try {
-                const editId = document.getElementById('editVideoId').value;
-                const chId = document.getElementById('adminChannelSelect').value;
-                const type = document.getElementById('contentType').value || 'video';
-                const title = document.getElementById('contentTitle').value.trim();
-                const views = document.getElementById('contentViews').value.trim() || '0 просмотров';
-                let thumbUrlOrKey = document.getElementById('contentThumbnail').value.trim();
-
-                if (!title) {
-                    alert('Введите название!');
-                    return;
-                }
-
-                const thumbFile = document.getElementById('contentThumbFile').files[0];
-                if (thumbFile) {
-                    const data = await readFileAsDataURL(thumbFile);
-                    if (data) {
-                        const mediaKey = 'thumb_' + (editId || ('vid_' + Date.now()));
-                        await saveMediaAsset(mediaKey, data);
-                        thumbUrlOrKey = mediaKey;
-                    }
-                }
-
-                if (editId) {
-                    const idx = videos.findIndex(v => v.id === editId);
-                    if (idx !== -1) {
-                        videos[idx].channelId = chId;
-                        videos[idx].type = type;
-                        videos[idx].title = title;
-                        videos[idx].views = views;
-                        if (thumbUrlOrKey) videos[idx].thumbnail = thumbUrlOrKey;
-                    }
-                } else {
-                    const newId = 'vid_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
-                    videos.unshift({
-                        id: newId,
-                        channelId: chId,
-                        type: type,
-                        title: title,
-                        views: views,
-                        thumbnail: thumbUrlOrKey || '',
-                        date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
-                    });
-                }
-
-                currentChannelId = chId;
-                activeTab = (type === 'stream') ? 'streams' : 'videos';
-                
-                document.getElementById('tabVideos').classList.toggle('active', activeTab === 'videos');
-                document.getElementById('tabStreams').classList.toggle('active', activeTab === 'streams');
-
-                saveState();
-                populateSelects();
-                adminModal.classList.remove('active');
-                renderHeader();
-                renderChannel();
-                renderHome();
-            } catch (err) {
-                console.error(err);
-                adminModal.classList.remove('active');
-            }
-        });
-
-        const channelModal = document.getElementById('channelModal');
-        const deleteChBtn = document.getElementById('deleteChannelBtn');
-
-        document.getElementById('addChannelBtn').addEventListener('click', () => {
-            document.getElementById('channelModalTitle').textContent = 'Создать новый канал';
-            document.getElementById('editChannelId').value = '';
-            document.getElementById('newChName').value = '';
-            document.getElementById('newChSubs').value = '0';
-            document.getElementById('newChAvatar').value = '';
-            document.getElementById('newChAvatarFile').value = '';
-            document.getElementById('newChBanner').value = '';
-            document.getElementById('newChBannerFile').value = '';
-            deleteChBtn.style.display = 'none';
-            channelModal.classList.add('active');
-        });
-
-        document.getElementById('editChannelSettingsBtn').addEventListener('click', async () => {
-            const ch = getCurrentChannel();
-            if (!ch) return;
-            document.getElementById('channelModalTitle').textContent = 'Настройки канала';
-            document.getElementById('editChannelId').value = ch.id;
-            document.getElementById('newChName').value = ch.name;
-            document.getElementById('newChSubs').value = ch.subscribers || '0';
-            
-            const avatarUrl = await getMediaAsset(ch.avatar);
-            const bannerUrl = await getMediaAsset(ch.banner);
-
-            document.getElementById('newChAvatar').value = (avatarUrl && avatarUrl.startsWith('http')) ? avatarUrl : '';
-            document.getElementById('newChAvatarFile').value = '';
-            document.getElementById('newChBanner').value = (bannerUrl && bannerUrl.startsWith('http')) ? bannerUrl : '';
-            document.getElementById('newChBannerFile').value = '';
-            deleteChBtn.style.display = 'block';
-            channelModal.classList.add('active');
-        });
-
-        document.getElementById('closeChannelBtn').addEventListener('click', () => channelModal.classList.remove('active'));
-
-        document.getElementById('saveChannelBtn').addEventListener('click', async () => {
-            try {
-                const editId = document.getElementById('editChannelId').value;
-                const name = document.getElementById('newChName').value.trim();
-                const subs = document.getElementById('newChSubs').value.trim() || '0';
-                let avatar = document.getElementById('newChAvatar').value.trim();
-                let banner = document.getElementById('newChBanner').value.trim();
-
-                if (!name) {
-                    alert('Введите название!');
-                    return;
-                }
-
-                const targetId = editId || ('ch_' + Date.now());
-
-                const avFile = document.getElementById('newChAvatarFile').files[0];
-                if (avFile) {
-                    const res = await readFileAsDataURL(avFile);
-                    if (res) {
-                        const avKey = 'avatar_' + targetId;
-                        await saveMediaAsset(avKey, res);
-                        avatar = avKey;
-                    }
-                }
-
-                const bnFile = document.getElementById('newChBannerFile').files[0];
-                if (bnFile) {
-                    const res = await readFileAsDataURL(bnFile);
-                    if (res) {
-                        const bnKey = 'banner_' + targetId;
-                        await saveMediaAsset(bnKey, res);
-                        banner = bnKey;
-                    }
-                }
-
-                if (editId) {
-                    const idx = channels.findIndex(c => c.id === editId);
-                    if (idx !== -1) {
-                        channels[idx].name = name;
-                        channels[idx].subscribers = subs;
-                        if (avatar) channels[idx].avatar = avatar;
-                        if (banner) channels[idx].banner = banner;
-                    }
-                } else {
-                    const newCh = { id: targetId, name: name, subscribers: subs, avatar: avatar, banner: banner };
-                    channels.push(newCh);
-                    currentChannelId = newCh.id;
-                }
-
-                saveState();
-                populateSelects();
-                renderHeader();
-                renderChannel();
-                channelModal.classList.remove('active');
-            } catch (err) {
-                channelModal.classList.remove('active');
-            }
-        });
-
-        deleteChBtn.addEventListener('click', async () => {
-            const editId = document.getElementById('editChannelId').value;
-            if (!editId) return;
-            if (confirm('Удалить канал и все его ролики?')) {
-                const chVids = videos.filter(v => v.channelId === editId);
-                for (const v of chVids) {
-                    if (v.thumbnail) await deleteMediaAsset(v.thumbnail);
-                }
-                videos = videos.filter(v => v.channelId !== editId);
-                
-                const chObj = channels.find(c => c.id === editId);
-                if (chObj) {
-                    if (chObj.avatar) await deleteMediaAsset(chObj.avatar);
-                    if (chObj.banner) await deleteMediaAsset(chObj.banner);
-                }
-
-                channels = channels.filter(c => c.id !== editId);
-
-                if (channels.length > 0) {
-                    currentChannelId = channels[0].id;
-                } else {
-                    currentChannelId = '';
-                    initData();
-                }
-
-                saveState();
-                populateSelects();
-                renderHeader();
-                renderChannel();
-                renderHome();
-                channelModal.classList.remove('active');
-            }
-        });
-
-        document.getElementById('channelSelect').addEventListener('change', (e) => {
-            currentChannelId = e.target.value;
-            saveState();
-            renderHeader();
-            renderChannel();
-        });
-
-        function switchView(view) {
-            document.getElementById('viewHome').style.display = (view === 'home') ? 'block' : 'none';
-            document.getElementById('viewChannel').style.display = (view === 'channel') ? 'block' : 'none';
-            document.getElementById('navHome').classList.toggle('active', view === 'home');
-            document.getElementById('navChannel').classList.toggle('active', view === 'channel');
-            if (view === 'home') renderHome();
-            else { renderHeader(); renderChannel(); }
-        }
-
-        document.getElementById('goHomeBtn').addEventListener('click', () => switchView('home'));
-        document.getElementById('navHome').addEventListener('click', () => switchView('home'));
-        document.getElementById('navChannel').addEventListener('click', () => switchView('channel'));
-
-        document.getElementById('tabVideos').addEventListener('click', () => {
-            activeTab = 'videos';
-            document.getElementById('tabVideos').classList.add('active');
-            document.getElementById('tabStreams').classList.remove('active');
-            renderChannel();
-        });
-
-        document.getElementById('tabStreams').addEventListener('click', () => {
-            activeTab = 'streams';
-            document.getElementById('tabStreams').classList.add('active');
-            document.getElementById('tabVideos').classList.remove('active');
-            renderChannel();
-        });
-
-        initData();
-        populateSelects();
-        switchView('home');
-    </script>
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    loadAppData();
+    render();
+  </script>
 </body>
 </html>
