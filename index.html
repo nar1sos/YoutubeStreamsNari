@@ -252,7 +252,7 @@
           <span>+ Турнир</span>
         </button>
 
-        <button onclick="openStorageModal()" class="hltv-btn" title="Управление сохранением, JSONBin и бэкапами">
+        <button onclick="openStorageModal()" class="hltv-btn" title="Бэкап и сброс локальной базы">
           <span>💾 База</span>
         </button>
       </div>
@@ -292,7 +292,6 @@
     // 1. CONSTANTS & STORAGE KEYS
     // =========================================================================
     const STORAGE_KEY = 'chesstv_hltv_data_v3';
-    const CLOUD_CFG_KEY = 'chesstv_jsonbin_cfg_v1';
 
     const COUNTRIES = [
       { code: 'RU', name: 'Россия', flag: '🇷🇺' },
@@ -421,7 +420,6 @@
         }
       ];
 
-      // Add 12 more teams so Swiss 16-team bracket works out of the box
       const extraTemplates = [
         { name: 'TASHKENT WOLVES', tag: 'TW', pts: 790, c: 'UZ', col: '#06b6d4', p: ['Nodirbek', 'Javokhir', 'Shamsiddin', 'Jakhongir', 'Yakubboev'] },
         { name: 'PARIS GAMBIT', tag: 'PG', pts: 745, c: 'FR', col: '#8b5cf6', p: ['Alireza', 'MVL', 'Bacrot', 'Lagarde', 'Moussard'] },
@@ -483,7 +481,6 @@
         }
       ];
 
-      // Create default tournament with ONLY 0:0 seeded (1:0, 0:1 etc. empty until matches are won!)
       const defaultSwiss = createEmptySwissBracket(seedTeams.slice(0, 16).map(t => t.id));
 
       return {
@@ -504,7 +501,7 @@
     }
 
     // =========================================================================
-    // 3. SWISS BRACKET STRUCTURE (EXACTLY LIKE IMAGE 2, STEP-BY-STEP)
+    // 3. SWISS BRACKET STRUCTURE (STEP-BY-STEP)
     // =========================================================================
     function createEmptySwissBracket(teamIds16 = []) {
       const makeMatches = (prefix, count, seedPairs = []) => {
@@ -530,7 +527,7 @@
       }
 
       return {
-        r0_0: makeMatches('r0_0', 8, r0Pairs), // Only 0:0 populated at start!
+        r0_0: makeMatches('r0_0', 8, r0Pairs),
         r1_0: makeMatches('r1_0', 4),
         r0_1: makeMatches('r0_1', 4),
         r2_0: makeMatches('r2_0', 2),
@@ -549,7 +546,7 @@
     }
 
     // =========================================================================
-    // 4. STATE MANAGEMENT & PERSISTENCE (LocalStorage + Optional JSONBin)
+    // 4. STATE MANAGEMENT & PERSISTENCE (LocalStorage)
     // =========================================================================
     let appData = null;
     let route = { page: 'ranking', id: null };
@@ -584,7 +581,6 @@
             el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Сохранено (${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})})</span>`;
           }
         }
-        autoPushCloudIfEnabled();
       } catch (e) {
         showToast('Ошибка сохранения: превышен лимит памяти браузера. Уменьшите размер фото.', true);
       }
@@ -599,7 +595,6 @@
       window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
     }
 
-    // Image Compressor (PC File -> Compressed DataURL so localStorage never overflows)
     function handleImageFileUpload(fileInput, targetInputId, previewImgId, maxDim = 240) {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
@@ -707,7 +702,7 @@
     }
 
     // =========================================================================
-    // 7. PAGE: WORLD TEAM RANKING (HLTV STYLE - IMAGE 1)
+    // 7. PAGE: WORLD TEAM RANKING (HLTV STYLE)
     // =========================================================================
     function toggleTeamExpand(teamId) {
       if (expandedTeamIds.has(teamId)) expandedTeamIds.delete(teamId);
@@ -748,7 +743,6 @@
 
             return `
               <div class="hltv-card overflow-hidden">
-                <!-- Header Row -->
                 <div onclick="toggleTeamExpand('${team.id}')" class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-[#2c333b] select-none">
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="text-base font-extrabold text-[#b8c0c8] w-8 shrink-0">#${rank}</span>
@@ -777,13 +771,11 @@
                   </div>
                 </div>
 
-                <!-- Expanded Roster Card (Matches Image 1) -->
                 ${isExpanded ? `
                   <div class="px-3.5 pb-3 pt-1 bg-[#22272d] border-t border-[#323a43]">
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mt-2">
                       ${(team.players || []).map(p => `
                         <div class="player-tile flex flex-col relative group">
-                          <!-- Quick Edit Player Button -->
                           <button onclick="openPlayerModal('${team.id}', '${p.id}')" title="Редактировать игрока ${escHtml(p.nick)}"
                             class="absolute top-1.5 right-1.5 z-10 bg-[#181c20]/90 hover:bg-[#4c8bf5] text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold opacity-85 hover:opacity-100 transition">
                             ✎
@@ -805,7 +797,6 @@
                       `).join('')}
                     </div>
 
-                    <!-- Bottom Action Bar (Exact HLTV Replica) -->
                     <div class="grid grid-cols-2 border-t border-[#343d46] mt-3 pt-2.5 text-center text-xs font-bold">
                       <button onclick="navigate('team', '${team.id}')" class="text-[#b8c0c8] hover:text-white border-r border-[#343d46] py-0.5 transition">
                         Профиль команды ChessTV
@@ -824,7 +815,7 @@
     }
 
     // =========================================================================
-    // 8. PAGE: TEAM PROFILE (ROSTER + RECENT MATCHES + EDIT)
+    // 8. PAGE: TEAM PROFILE
     // =========================================================================
     function renderTeamProfilePage(teamId) {
       const team = getTeamById(teamId);
@@ -842,7 +833,6 @@
           <button onclick="navigate('ranking')" class="text-xs text-[#929a9e] hover:text-white">← Назад к мировому рейтингу</button>
         </div>
 
-        <!-- Team Header Card -->
         <div class="hltv-card p-4 sm:p-5 mb-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
@@ -867,7 +857,6 @@
             </div>
           </div>
 
-          <!-- Active Lineup -->
           <div class="mt-5 pt-4 border-t border-[#363e47]">
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-xs font-bold uppercase tracking-wider text-[#929a9e]">Активный состав (${(team.players || []).length} игроков)</h2>
@@ -902,7 +891,6 @@
           </div>
         </div>
 
-        <!-- Recent Matches -->
         <div class="hltv-card p-4">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold text-white">Последние матчи команды</h2>
@@ -985,7 +973,6 @@
       }
       const { player: p, team } = found;
 
-      // Collect board games played by this player
       const boardGames = [];
       appData.matches.forEach(m => {
         (m.boards || []).forEach(b => {
@@ -1037,7 +1024,6 @@
             </div>
           </div>
 
-          <!-- HLTV Key Metrics Grid -->
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-5 pt-4 border-t border-[#363e47]">
             <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
               <div class="text-[11px] text-[#929a9e] uppercase">Rating 2.0</div>
@@ -1062,7 +1048,6 @@
           </div>
         </div>
 
-        <!-- Recent Board Games -->
         <div class="hltv-card p-4">
           <h2 class="text-sm font-bold text-white mb-3">История партий в турнирных матчах</h2>
           ${boardGames.length === 0 ? `
@@ -1100,14 +1085,14 @@
     }
 
     // =========================================================================
-    // 10. PAGE: TOURNAMENTS & STEP-BY-STEP SWISS BRACKET (IMAGE 2)
+    // 10. PAGE: TOURNAMENTS & STEP-BY-STEP SWISS BRACKET
     // =========================================================================
     function renderTournamentsPage() {
       if (appData.tournaments.length === 0) {
         return `
           <div class="hltv-card p-8 text-center">
             <h2 class="text-lg font-bold text-white mb-2">Нет активных турниров</h2>
-            <p class="text-xs text-[#929a9e] mb-4">Создайте турнир, выберите 16 команд из рейтинга — на старте заполнится только раунд 0:0, а дальше сетка будет продвигаться по мере ваших победных матчей.</p>
+            <p class="text-xs text-[#929a9e] mb-4">Создайте турнир, выберите команды из рейтинга — на старте заполнится только раунд 0:0, а дальше сетка будет продвигаться по мере ваших победных матчей.</p>
             <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Создать турнир</button>
           </div>
         `;
@@ -1120,7 +1105,6 @@
       const tourMatches = appData.matches.filter(m => m.tournamentId === tour.id).reverse();
 
       return `
-        <!-- Tournament Selector Tabs -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex flex-wrap items-center gap-1.5">
             ${appData.tournaments.map(t => `
@@ -1133,7 +1117,6 @@
           <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Новый турнир</button>
         </div>
 
-        <!-- Tournament Banner Card -->
         <div class="hltv-card p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
             <img src="${escHtml(tour.banner || logoSvg('CUP'))}" class="w-14 h-14 rounded object-cover bg-[#1b2025] border border-[#3e4752]" />
@@ -1156,7 +1139,6 @@
           </div>
         </div>
 
-        <!-- SWISS BRACKET CONTAINER (EXACT REPLICA OF IMAGE 2) -->
         <div class="hltv-card p-3 sm:p-4 mb-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
             <div>
@@ -1168,13 +1150,11 @@
             </div>
           </div>
 
-          <!-- Horizontal Scrollable Bracket Canvas -->
           <div class="overflow-x-auto pb-2">
             ${renderSwissBracketCanvas(tour)}
           </div>
         </div>
 
-        <!-- Tournament Match History -->
         <div class="hltv-card p-4">
           <h3 class="text-sm font-bold text-white mb-3">Сыгранные матчи турнира (${tourMatches.length})</h3>
           ${renderMatchesTable(tourMatches)}
@@ -1184,11 +1164,9 @@
 
     function renderSwissBracketCanvas(tour) {
       const s = tour.swiss;
-      // Fixed coordinate layout (1080 x 560) matching Image 2
       const W = 1080;
       const H = 560;
 
-      // Column X positions
       const X = {
         c0: 14,
         c1: 215,
@@ -1197,7 +1175,6 @@
         c4: 830
       };
 
-      // Y coordinates for each match card (height = 50px)
       const Y = {
         r0_0: [38, 98, 158, 218, 278, 338, 398, 458],
         r1_0: [62, 122, 182, 242],
@@ -1210,7 +1187,6 @@
         r2_2: [240, 300, 360]
       };
 
-      // Build SVG connector lines between stages
       const lines = [];
       const addLine = (x1, y1, x2, y2, isWin) => {
         const midX = (x1 + x2) / 2;
@@ -1218,55 +1194,46 @@
         lines.push(`<path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="2.2" stroke-dasharray="4 3" opacity="0.72" />`);
       };
 
-      // 0:0 -> 1:0 (win) and 0:1 (loss)
       for (let i = 0; i < 8; i++) {
         const yFrom = Y.r0_0[i] + 25;
         addLine(X.c0 + 146, yFrom - 6, X.c1, Y.r1_0[Math.floor(i / 2)] + 25, true);
         addLine(X.c0 + 146, yFrom + 6, X.c1, Y.r0_1[Math.floor(i / 2)] + 25, false);
       }
-      // 1:0 -> 2:0 and 1:1
       for (let i = 0; i < 4; i++) {
         const yFrom = Y.r1_0[i] + 25;
         addLine(X.c1 + 146, yFrom - 6, X.c2, Y.r2_0[Math.floor(i / 2)] + 25, true);
         addLine(X.c1 + 146, yFrom + 6, X.c2, Y.r1_1[i] + 25, false);
       }
-      // 0:1 -> 1:1 and 0:2
       for (let i = 0; i < 4; i++) {
         const yFrom = Y.r0_1[i] + 25;
         addLine(X.c1 + 146, yFrom - 6, X.c2, Y.r1_1[i] + 25, true);
         addLine(X.c1 + 146, yFrom + 6, X.c2, Y.r0_2[Math.floor(i / 2)] + 25, false);
       }
-      // 2:0 -> 3:0 box & 2:1
       for (let i = 0; i < 2; i++) {
         const yFrom = Y.r2_0[i] + 25;
         addLine(X.c2 + 146, yFrom - 6, X.c3, 72, true);
         addLine(X.c2 + 146, yFrom + 6, X.c3, Y.r2_1[i] + 25, false);
       }
-      // 1:1 -> 2:1 and 1:2
       for (let i = 0; i < 4; i++) {
         const yFrom = Y.r1_1[i] + 25;
         addLine(X.c2 + 146, yFrom - 6, X.c3, Y.r2_1[Math.min(2, i)] + 25, true);
         addLine(X.c2 + 146, yFrom + 6, X.c3, Y.r1_2[Math.min(2, i)] + 25, false);
       }
-      // 0:2 -> 1:2 and 0:3 box
       for (let i = 0; i < 2; i++) {
         const yFrom = Y.r0_2[i] + 25;
         addLine(X.c2 + 146, yFrom - 6, X.c3, Y.r1_2[i + 1] + 25, true);
         addLine(X.c2 + 146, yFrom + 6, X.c3, 520, false);
       }
-      // 2:1 -> 3:1 box & 2:2
       for (let i = 0; i < 3; i++) {
         const yFrom = Y.r2_1[i] + 25;
         addLine(X.c3 + 146, yFrom - 6, X.c4 - 14, 95 + i * 42, true);
         addLine(X.c3 + 146, yFrom + 6, X.c4, Y.r2_2[i] + 25, false);
       }
-      // 1:2 -> 2:2 & 1:3 box
       for (let i = 0; i < 3; i++) {
         const yFrom = Y.r1_2[i] + 25;
         addLine(X.c3 + 146, yFrom - 6, X.c4, Y.r2_2[i] + 25, true);
         addLine(X.c3 + 146, yFrom + 6, X.c4 - 14, 445 + i * 38, false);
       }
-      // 2:2 -> 3:2 box & 2:3 box
       for (let i = 0; i < 3; i++) {
         const yFrom = Y.r2_2[i] + 25;
         addLine(X.c4 + 146, yFrom - 6, X.c4 + 130, 195, true);
@@ -1315,7 +1282,6 @@
       let html = `<div style="position:relative; width:${W}px; height:${H}px; background:#23282e; border-radius:4px; border:1px solid #353d46;">`;
       html += `<svg width="${W}" height="${H}" style="position:absolute; inset:0; pointer-events:none;">${lines.join('')}</svg>`;
 
-      // Stage labels & match cards
       html += renderLabel('0:0', X.c0, 18);
       Y.r0_0.forEach((y, i) => { html += renderMatchCard('r0_0', i, X.c0, y); });
 
@@ -1343,7 +1309,6 @@
       html += renderLabel('2:2', X.c4, 220);
       Y.r2_2.forEach((y, i) => { html += renderMatchCard('r2_2', i, X.c4, y); });
 
-      // GREEN QUALIFICATION BLOCKS (3:0, 3:1, 3:2) - Matches Image 2
       html += `
         <div class="swiss-outcome-green p-2.5 flex flex-col items-center justify-between" style="position:absolute; left:617px; top:28px; width:195px; height:92px;">
           <div class="text-xs font-extrabold text-white">3:0 (Прошли в плей-офф)</div>
@@ -1368,7 +1333,6 @@
         </div>
       `;
 
-      // RED ELIMINATION BLOCKS (0:3, 1:3, 2:3) - Matches Image 2
       html += `
         <div class="swiss-outcome-red p-2.5 flex flex-col items-center justify-between" style="position:absolute; left:617px; top:480px; width:195px; height:74px;">
           <div class="text-xs font-extrabold text-white">0:3 (Выбыли)</div>
@@ -1467,7 +1431,7 @@
     }
 
     // =========================================================================
-    // 12. MODALS: EDIT / CREATE TEAM (WITH 5 PLAYERS + PC/URL IMAGES)
+    // 12. MODALS: EDIT / CREATE TEAM
     // =========================================================================
     function openModal(title, bodyHtml, footerHtml, maxWidthClass = 'max-w-2xl') {
       const box = document.getElementById('modal-box');
@@ -1675,7 +1639,6 @@
       if (!confirm(`Удалить команду «${team.name}» и всех её игроков?`)) return;
 
       appData.teams = appData.teams.filter(t => t.id !== teamId);
-      // Clean references in tournaments
       appData.tournaments.forEach(tour => {
         const s = tour.swiss;
         Object.keys(s).forEach(k => {
@@ -2001,12 +1964,10 @@
     function placeTeamInNextSwissBucket(swiss, targetKey, teamId) {
       if (!teamId || !swiss[targetKey]) return;
       if (targetKey.startsWith('out')) {
-        // Check if already placed
         if (swiss[targetKey].includes(teamId)) return;
         const emptyIdx = swiss[targetKey].findIndex(x => x === null);
         if (emptyIdx !== -1) swiss[targetKey][emptyIdx] = teamId;
       } else {
-        // Check if already in one of the matches in targetKey
         const alreadyIn = swiss[targetKey].some(m => m.teamAId === teamId || m.teamBId === teamId);
         if (alreadyIn) return;
         for (const m of swiss[targetKey]) {
@@ -2184,11 +2145,9 @@
       m.winnerId = winnerId;
       m.boards = boards;
 
-      // Advance winner and loser into NEXT stage (step-by-step!)
       placeTeamInNextSwissBucket(tour.swiss, stageInfo.win, winnerId);
       placeTeamInNextSwissBucket(tour.swiss, stageInfo.loss, loserId);
 
-      // Record in global match history
       const histId = `sw_${tour.id}_${stageKey}_${matchIdx}`;
       const existingHistIdx = appData.matches.findIndex(hm => hm.id === histId);
       const matchRecord = {
@@ -2206,7 +2165,6 @@
       if (existingHistIdx !== -1) appData.matches[existingHistIdx] = matchRecord;
       else appData.matches.push(matchRecord);
 
-      // Small ranking points bonus for winner
       const winTeam = getTeamById(winnerId);
       if (winTeam) winTeam.points = (winTeam.points || 0) + 12;
 
@@ -2383,78 +2341,25 @@
     }
 
     // =========================================================================
-    // 17. STORAGE, BACKUP & OPTIONAL JSONBIN.IO SYNC MODAL
+    // 17. LOCAL STORAGE BACKUP & RESET MODAL
     // =========================================================================
-    function getCloudConfig() {
-      try {
-        return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
-      } catch {
-        return {};
-      }
-    }
-
-    async function autoPushCloudIfEnabled() {
-      const cfg = getCloudConfig();
-      if (!cfg.autoSync || !cfg.binId || !cfg.apiKey) return;
-      try {
-        await fetch(`https://api.jsonbin.io/v3/b/${cfg.binId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': cfg.apiKey
-          },
-          body: JSON.stringify(appData)
-        });
-      } catch (e) {
-        console.warn('JSONBin auto-sync failed:', e);
-      }
-    }
-
     function openStorageModal() {
-      const cfg = getCloudConfig();
-      const jsonStr = JSON.stringify(appData, null, 2);
-
       const body = `
-        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2">
+        <div class="bg-[#1e2328] p-3.5 rounded border border-[#363e47] space-y-2.5">
           <div class="text-xs font-bold text-emerald-400">✓ Автосохранение в браузере (LocalStorage) активно</div>
-          <p class="text-xs text-[#929a9e]">Все добавленные вами команды, игроки, картинки и турнирные сетки автоматически сохраняются после обновления страницы.</p>
+          <p class="text-xs text-[#929a9e]">Все добавленные и отредактированные команды, игроки, картинки, матчи и турнирные сетки хранятся локально в вашем браузере и не пропадают после обновления страницы.</p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="downloadJsonBackup()" class="hltv-btn hltv-btn-primary">⬇ Скачать бэкап (.json)</button>
             <label class="hltv-btn cursor-pointer">
               ⬆ Загрузить из .json
               <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonBackup(this)" />
             </label>
-            <button onclick="resetAllToDefault()" class="hltv-btn hltv-btn-danger">Сбросить до заводских данных</button>
-          </div>
-        </div>
-
-        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2">
-          <div class="text-xs font-bold text-white">Облачная синхронизация JSONBin.io (опционально для Vercel)</div>
-          <p class="text-[11px] text-[#929a9e]">Если хотите, чтобы изменения синхронизировались между разными устройствами без бэкенда, укажите Bin ID и Master Key с сайта jsonbin.io.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] text-[#929a9e] mb-1">JSONBin Bin ID</label>
-              <input id="jb-bin" class="hltv-input text-xs" value="${escHtml(cfg.binId || '')}" placeholder="674a..." />
-            </div>
-            <div>
-              <label class="block text-[10px] text-[#929a9e] mb-1">X-Master-Key</label>
-              <input id="jb-key" type="password" class="hltv-input text-xs" value="${escHtml(cfg.apiKey || '')}" placeholder="$2a$10$..." />
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="flex items-center gap-2 text-xs text-[#cbd5e1] cursor-pointer">
-              <input id="jb-auto" type="checkbox" ${cfg.autoSync ? 'checked' : ''} />
-              <span>Автоматически отправлять в JSONBin при изменениях</span>
-            </label>
-            <div class="flex gap-1.5">
-              <button onclick="saveCloudCfgAndPush()" class="hltv-btn hltv-btn-success !py-1">Сохранить и выгрузить</button>
-              <button onclick="pullFromCloud()" class="hltv-btn !py-1">Загрузить из облака</button>
-            </div>
+            <button onclick="resetAllToDefault()" class="hltv-btn hltv-btn-danger">Сбросить до начальных данных</button>
           </div>
         </div>
       `;
 
-      openModal('Управление сохранением и базой данных', body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
+      openModal('Управление локальной базой', body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
     }
 
     function downloadJsonBackup() {
@@ -2494,54 +2399,6 @@
       closeModal();
       render();
       showToast('Данные сброшены к начальным');
-    }
-
-    async function saveCloudCfgAndPush() {
-      const binId = document.getElementById('jb-bin').value.trim();
-      const apiKey = document.getElementById('jb-key').value.trim();
-      const autoSync = document.getElementById('jb-auto').checked;
-      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ binId, apiKey, autoSync }));
-
-      if (!binId || !apiKey) {
-        showToast('Настройки сохранены (укажите Bin ID и Key для облака)');
-        return;
-      }
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'X-Master-Key': apiKey },
-          body: JSON.stringify(appData)
-        });
-        if (!res.ok) throw new Error();
-        showToast('База успешно выгружена в JSONBin!');
-      } catch {
-        showToast('Ошибка отправки в JSONBin. Проверьте Bin ID и Master Key', true);
-      }
-    }
-
-    async function pullFromCloud() {
-      const binId = document.getElementById('jb-bin').value.trim();
-      const apiKey = document.getElementById('jb-key').value.trim();
-      if (!binId || !apiKey) {
-        showToast('Введите Bin ID и Master Key', true);
-        return;
-      }
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
-          headers: { 'X-Master-Key': apiKey }
-        });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (data && data.record && Array.isArray(data.record.teams)) {
-          appData = data.record;
-          saveAppData();
-          closeModal();
-          render();
-          showToast('База загружена из JSONBin!');
-        }
-      } catch {
-        showToast('Не удалось загрузить данные из JSONBin', true);
-      }
     }
 
     // =========================================================================
