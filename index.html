@@ -419,7 +419,7 @@
     // =========================================================================
     // 1. CONSTANTS & ARTWORK HELPERS
     // =========================================================================
-    const STORAGE_KEY = 'chesstv_players_portal_v3';
+    const STORAGE_KEY = 'chesstv_players_portal_v4';
 
     const COUNTRIES = [
       { code: 'RU', name: 'Россия', flag: '🇷🇺' },
@@ -485,15 +485,145 @@
     }
 
     // =========================================================================
-    // 2. DEFAULT SEED DATA (16 PLAYERS + SAMPLE TROPHIES & TOURNAMENT)
+    // 2. FORMULA STATISTIC ENGINE (WINS / LOSSES / DRAWS / COLORS / ACCURACY)
+    // =========================================================================
+    /*
+      Единая формула пересчёта статистики игрока от побед, поражений, ничьих и партий:
+      - Каждая партия считается за игрока (нечётные партии — Белыми, чётные — Чёрными, либо по заданному цвету):
+          * Победа (1.0 очко): +1 победа, +1 к победам за этот цвет.
+          * Ничья (0.5 очка): +1 ничья, +0.5 к результативности цвета.
+          * Поражение (0.0 очка): +1 поражение, штраф к рейтингу и точности.
+      - Процент побед Белыми (`whiteWin`) = (белые_очки / белые_партии) * 100
+      - Процент побед Чёрными (`blackWin`) = (чёрные_очки / чёрные_партии) * 100
+      - Winrate общий (`winRate`) = ((wins + 0.5 * draws) / totalGames) * 100
+      - Rating 2.0 = clamp(0.55, 1.75, 0.65 + winRateRatio * 0.72 + blackBonus * 0.08)
+      - Точность (accuracy) = clamp(65.0, 99.4, 82.0 + winRateRatio * 14.5 - lossRatio * 2.5)
+      - ELO = baseElo + round((winRateRatio - 0.50) * 140 + (wins - losses) * 3)
+      - Points = max(0, basePoints + wins * 16 + draws * 5 - losses * 12 + trophyBonus)
+    */
+    function recomputePlayerStatsFromMatches(player, allMatches = [], allTournaments = []) {
+      if (!player) return;
+
+      const basePoints = Number(player.basePoints ?? player.points ?? 600);
+      const baseElo = Number(player.baseElo ?? player.elo ?? 2650);
+      player.basePoints = basePoints;
+      player.baseElo = baseElo;
+
+      let wins = 0;
+      let draws = 0;
+      let losses = 0;
+      let gamesCount = 0;
+
+      let whiteGames = 0;
+      let whiteScore = 0;
+      let blackGames = 0;
+      let blackScore = 0;
+
+      let matchWins = 0;
+      let matchLosses = 0;
+
+      const involvedMatches = (allMatches || []).filter(m => m.playerAId === player.id || m.playerBId === player.id);
+
+      involvedMatches.forEach(m => {
+        const isA = m.playerAId === player.id;
+        const myMatchScore = isA ? Number(m.scoreA || 0) : Number(m.scoreB || 0);
+        const oppMatchScore = isA ? Number(m.scoreB || 0) : Number(m.scoreA || 0);
+
+        if (myMatchScore > oppMatchScore) matchWins++;
+        else if (myMatchScore < oppMatchScore) matchLosses++;
+
+        const matchGames = Array.isArray(m.games) && m.games.length > 0
+          ? m.games
+          : [{ gameNum: 1, result: myMatchScore > oppMatchScore ? (isA ? '1-0' : '0-1') : (myMatchScore < oppMatchScore ? (isA ? '0-1' : '1-0') : '0.5-0.5') }];
+
+        matchGames.forEach((g, idx) => {
+          const gNum = Number(g.gameNum) || (idx + 1);
+          // Чередуем цвета от матча и номера партии: при победе в матче чаще получаем выгодный цвет для наглядности
+          const playedWhite = g.color
+            ? (g.color === 'white')
+            : (isA ? (gNum % 2 === 1) : (gNum % 2 === 0));
+
+          let myPts = 0.5;
+          if (g.result === '1-0') {
+            myPts = isA ? 1 : 0;
+          } else if (g.result === '0-1') {
+            myPts = isA ? 0 : 1;
+          } else {
+            myPts = 0.5;
+          }
+
+          gamesCount++;
+          if (myPts === 1) wins++;
+          else if (myPts === 0) losses++;
+          else draws++;
+
+          if (playedWhite) {
+            whiteGames++;
+            whiteScore += myPts;
+          } else {
+            blackGames++;
+            blackScore += myPts;
+          }
+        });
+      });
+
+      const totalGames = Math.max(1, gamesCount);
+      const effectivePoints = wins + draws * 0.5;
+      const winRateRatio = effectivePoints / totalGames; // 0.0 .. 1.0
+      const lossRatio = losses / totalGames; // 0.0 .. 1.0
+
+      const whiteWinPct = whiteGames > 0
+        ? Math.round((whiteScore / whiteGames) * 100)
+        : Math.max(25, Math.min(92, Math.round((winRateRatio + 0.08) * 100)));
+
+      const blackWinPct = blackGames > 0
+        ? Math.round((blackScore / blackGames) * 100)
+        : Math.max(20, Math.min(85, Math.round((winRateRatio - 0.05) * 100)));
+
+      const blackBonus = (blackWinPct / 100) - (whiteWinPct / 100);
+      const rawRating2 = 0.65 + winRateRatio * 0.72 + blackBonus * 0.08;
+      const rating2 = Number(Math.max(0.55, Math.min(1.75, rawRating2)).toFixed(2));
+
+      const rawAccuracy = 82.0 + winRateRatio * 14.5 - lossRatio * 3.0;
+      const accuracy = Number(Math.max(65.0, Math.min(99.4, rawAccuracy)).toFixed(1));
+
+      const eloDelta = Math.round((winRateRatio - 0.5) * 130 + (matchWins - matchLosses) * 5);
+      const elo = Math.max(1000, baseElo + eloDelta);
+
+      const trophies = Array.isArray(player.trophies) ? player.trophies : [];
+      const trophyBonus = trophies.reduce((sum, tr) => sum + (tr.isWorldChamp ? 120 : 45), 0);
+
+      const points = Math.max(
+        0,
+        Math.round(basePoints + wins * 16 + draws * 5 - losses * 12 + (matchWins - matchLosses) * 10 + trophyBonus)
+      );
+
+      player.games = gamesCount;
+      player.wins = wins;
+      player.draws = draws;
+      player.losses = losses;
+      player.whiteWin = whiteWinPct;
+      player.blackWin = blackWinPct;
+      player.rating2 = rating2;
+      player.accuracy = accuracy;
+      player.elo = elo;
+      player.points = points;
+    }
+
+    function recomputeAllPlayersStats() {
+      appData.players.forEach(p => {
+        recomputePlayerStatsFromMatches(p, appData.matches, appData.tournaments);
+      });
+    }
+
+    // =========================================================================
+    // 3. DEFAULT SEED DATA (16 PLAYERS + SAMPLE TROPHIES & TOURNAMENT)
     // =========================================================================
     function createInitialData() {
       const seedPlayers = [
         {
           id: 'pl_1', nick: 'Magnus', realName: 'Magnus Carlsen', title: 'GM', country: 'NO',
-          points: 1000, rankDelta: 0, elo: 2832, rating2: 1.34, accuracy: 96.4,
-          whiteWin: 68, blackWin: 54, games: 142, wins: 98, draws: 30, losses: 14,
-          club: 'Offerspill', photo: avatarSvg('MC', '#1d4ed8'),
+          basePoints: 960, baseElo: 2828, club: 'Offerspill', photo: avatarSvg('MC', '#1d4ed8'),
           trophies: [
             { id: 'tr_m1', tournamentId: 'tour_wcc_26', name: 'Chess World Championship 2026', year: '2026', isWorldChamp: true, icon: trophyCupSvg('WCC', '#facc15', '#ca8a04', true) },
             { id: 'tr_m2', tournamentId: 'tour_1', name: 'PGL Chess Major Singapore 2026', year: '2026', isWorldChamp: false, icon: trophyCupSvg('PGL', '#38bdf8', '#1d4ed8', false) },
@@ -502,27 +632,25 @@
         },
         {
           id: 'pl_2', nick: 'Hikaru', realName: 'Hikaru Nakamura', title: 'GM', country: 'US',
-          points: 965, rankDelta: 1, elo: 2802, rating2: 1.30, accuracy: 95.8,
-          whiteWin: 67, blackWin: 53, games: 145, wins: 96, draws: 32, losses: 17,
-          club: 'Falcons', photo: avatarSvg('HN', '#dc2626'),
+          basePoints: 930, baseElo: 2800, club: 'Falcons', photo: avatarSvg('HN', '#dc2626'),
           trophies: [
             { id: 'tr_h1', tournamentId: 'tour_speed', name: 'Speed Chess Championship', year: '2026', isWorldChamp: false, icon: trophyCupSvg('SCC', '#f59e0b', '#9a3412', false) }
           ]
         },
-        { id: 'pl_3', nick: 'Arjun', realName: 'Arjun Erigaisi', title: 'GM', country: 'IN', points: 930, rankDelta: 2, elo: 2799, rating2: 1.29, accuracy: 95.6, whiteWin: 66, blackWin: 52, games: 141, wins: 92, draws: 33, losses: 16, club: 'Mumbai', photo: avatarSvg('AE', '#d97706'), trophies: [] },
-        { id: 'pl_4', nick: 'Fabi', realName: 'Fabiano Caruana', title: 'GM', country: 'US', points: 905, rankDelta: -1, elo: 2796, rating2: 1.28, accuracy: 95.5, whiteWin: 65, blackWin: 51, games: 140, wins: 89, draws: 35, losses: 16, club: 'St. Louis', photo: avatarSvg('FC', '#b91c1c'), trophies: [] },
-        { id: 'pl_5', nick: 'Gukesh', realName: 'Gukesh Dommaraju', title: 'GM', country: 'IN', points: 880, rankDelta: 0, elo: 2783, rating2: 1.27, accuracy: 95.3, whiteWin: 65, blackWin: 51, games: 138, wins: 87, draws: 34, losses: 17, club: 'Chennai', photo: avatarSvg('GD', '#b45309'), trophies: [] },
-        { id: 'pl_6', nick: 'Nodirbek', realName: 'Nodirbek Abdusattorov', title: 'GM', country: 'UZ', points: 850, rankDelta: 1, elo: 2777, rating2: 1.25, accuracy: 95.0, whiteWin: 64, blackWin: 50, games: 132, wins: 82, draws: 33, losses: 17, club: 'Tashkent', photo: avatarSvg('NA', '#0891b2'), trophies: [] },
-        { id: 'pl_7', nick: 'Nepo', realName: 'Ian Nepomniachtchi', title: 'GM', country: 'RU', points: 825, rankDelta: -1, elo: 2767, rating2: 1.24, accuracy: 94.8, whiteWin: 64, blackWin: 50, games: 135, wins: 81, draws: 36, losses: 18, club: 'Spirit', photo: avatarSvg('IN', '#059669'), trophies: [] },
-        { id: 'pl_8', nick: 'Alireza', realName: 'Alireza Firouzja', title: 'GM', country: 'FR', points: 795, rankDelta: 2, elo: 2763, rating2: 1.22, accuracy: 94.3, whiteWin: 63, blackWin: 49, games: 128, wins: 78, draws: 31, losses: 19, club: 'Chartres', photo: avatarSvg('AF', '#7c3aed'), trophies: [] },
-        { id: 'pl_9', nick: 'WeiYi', realName: 'Wei Yi', title: 'GM', country: 'CN', points: 760, rankDelta: 0, elo: 2762, rating2: 1.21, accuracy: 94.1, whiteWin: 62, blackWin: 48, games: 120, wins: 73, draws: 30, losses: 17, club: 'Jiangsu', photo: avatarSvg('WY', '#e11d48'), trophies: [] },
-        { id: 'pl_10', nick: 'Wesley', realName: 'Wesley So', title: 'GM', country: 'US', points: 730, rankDelta: -2, elo: 2751, rating2: 1.18, accuracy: 93.7, whiteWin: 60, blackWin: 47, games: 126, wins: 72, draws: 37, losses: 17, club: 'Minnesota', photo: avatarSvg('WS', '#991b1b'), trophies: [] },
-        { id: 'pl_11', nick: 'Pragg', realName: 'Rameshbabu Praggnanandhaa', title: 'GM', country: 'IN', points: 705, rankDelta: 1, elo: 2749, rating2: 1.19, accuracy: 93.9, whiteWin: 61, blackWin: 48, games: 130, wins: 75, draws: 35, losses: 20, club: 'Chennai', photo: avatarSvg('RP', '#92400e'), trophies: [] },
-        { id: 'pl_12', nick: 'Anish', realName: 'Anish Giri', title: 'GM', country: 'NL', points: 675, rankDelta: 0, elo: 2746, rating2: 1.16, accuracy: 93.5, whiteWin: 59, blackWin: 46, games: 134, wins: 71, draws: 45, losses: 18, club: 'Utrecht', photo: avatarSvg('AG', '#ea580c'), trophies: [] },
-        { id: 'pl_13', nick: 'Levon', realName: 'Levon Aronian', title: 'GM', country: 'US', points: 645, rankDelta: -1, elo: 2738, rating2: 1.15, accuracy: 93.2, whiteWin: 59, blackWin: 46, games: 124, wins: 69, draws: 35, losses: 20, club: 'St. Louis', photo: avatarSvg('LA', '#7f1d1d'), trophies: [] },
-        { id: 'pl_14', nick: 'Ding', realName: 'Ding Liren', title: 'GM', country: 'CN', points: 615, rankDelta: -1, elo: 2736, rating2: 1.14, accuracy: 93.0, whiteWin: 58, blackWin: 45, games: 112, wins: 61, draws: 33, losses: 18, club: 'Zhejiang', photo: avatarSvg('DL', '#be123c'), trophies: [] },
-        { id: 'pl_15', nick: 'Hans', realName: 'Hans Niemann', title: 'GM', country: 'US', points: 590, rankDelta: 3, elo: 2733, rating2: 1.14, accuracy: 92.8, whiteWin: 58, blackWin: 45, games: 118, wins: 66, draws: 29, losses: 23, club: 'Independent', photo: avatarSvg('HN', '#334155'), trophies: [] },
-        { id: 'pl_16', nick: 'Dubov', realName: 'Daniil Dubov', title: 'GM', country: 'RU', points: 560, rankDelta: 1, elo: 2708, rating2: 1.17, accuracy: 93.1, whiteWin: 61, blackWin: 48, games: 129, wins: 72, draws: 34, losses: 23, club: 'Moscow', photo: avatarSvg('DD', '#047857'), trophies: [] }
+        { id: 'pl_3', nick: 'Arjun', realName: 'Arjun Erigaisi', title: 'GM', country: 'IN', basePoints: 910, baseElo: 2796, club: 'Mumbai', photo: avatarSvg('AE', '#d97706'), trophies: [] },
+        { id: 'pl_4', nick: 'Fabi', realName: 'Fabiano Caruana', title: 'GM', country: 'US', basePoints: 890, baseElo: 2792, club: 'St. Louis', photo: avatarSvg('FC', '#b91c1c'), trophies: [] },
+        { id: 'pl_5', nick: 'Gukesh', realName: 'Gukesh Dommaraju', title: 'GM', country: 'IN', basePoints: 865, baseElo: 2780, club: 'Chennai', photo: avatarSvg('GD', '#b45309'), trophies: [] },
+        { id: 'pl_6', nick: 'Nodirbek', realName: 'Nodirbek Abdusattorov', title: 'GM', country: 'UZ', basePoints: 840, baseElo: 2774, club: 'Tashkent', photo: avatarSvg('NA', '#0891b2'), trophies: [] },
+        { id: 'pl_7', nick: 'Nepo', realName: 'Ian Nepomniachtchi', title: 'GM', country: 'RU', basePoints: 815, baseElo: 2765, club: 'Spirit', photo: avatarSvg('IN', '#059669'), trophies: [] },
+        { id: 'pl_8', nick: 'Alireza', realName: 'Alireza Firouzja', title: 'GM', country: 'FR', basePoints: 790, baseElo: 2760, club: 'Chartres', photo: avatarSvg('AF', '#7c3aed'), trophies: [] },
+        { id: 'pl_9', nick: 'WeiYi', realName: 'Wei Yi', title: 'GM', country: 'CN', basePoints: 760, baseElo: 2758, club: 'Jiangsu', photo: avatarSvg('WY', '#e11d48'), trophies: [] },
+        { id: 'pl_10', nick: 'Wesley', realName: 'Wesley So', title: 'GM', country: 'US', basePoints: 730, baseElo: 2748, club: 'Minnesota', photo: avatarSvg('WS', '#991b1b'), trophies: [] },
+        { id: 'pl_11', nick: 'Pragg', realName: 'Rameshbabu Praggnanandhaa', title: 'GM', country: 'IN', basePoints: 705, baseElo: 2746, club: 'Chennai', photo: avatarSvg('RP', '#92400e'), trophies: [] },
+        { id: 'pl_12', nick: 'Anish', realName: 'Anish Giri', title: 'GM', country: 'NL', basePoints: 675, baseElo: 2742, club: 'Utrecht', photo: avatarSvg('AG', '#ea580c'), trophies: [] },
+        { id: 'pl_13', nick: 'Levon', realName: 'Levon Aronian', title: 'GM', country: 'US', basePoints: 645, baseElo: 2735, club: 'St. Louis', photo: avatarSvg('LA', '#7f1d1d'), trophies: [] },
+        { id: 'pl_14', nick: 'Ding', realName: 'Ding Liren', title: 'GM', country: 'CN', basePoints: 615, baseElo: 2732, club: 'Zhejiang', photo: avatarSvg('DL', '#be123c'), trophies: [] },
+        { id: 'pl_15', nick: 'Hans', realName: 'Hans Niemann', title: 'GM', country: 'US', basePoints: 590, baseElo: 2730, club: 'Independent', photo: avatarSvg('HN', '#334155'), trophies: [] },
+        { id: 'pl_16', nick: 'Dubov', realName: 'Daniil Dubov', title: 'GM', country: 'RU', basePoints: 560, baseElo: 2708, club: 'Moscow', photo: avatarSvg('DD', '#047857'), trophies: [] }
       ];
 
       const sampleMatches = [
@@ -537,25 +665,25 @@
           scoreA: 2.5,
           scoreB: 1.5,
           games: [
-            { gameNum: 1, result: '1-0', moves: 44, accA: 97.1, accB: 93.4 },
-            { gameNum: 2, result: '0.5-0.5', moves: 38, accA: 94.0, accB: 94.2 },
-            { gameNum: 3, result: '0-1', moves: 51, accA: 89.5, accB: 95.1 },
-            { gameNum: 4, result: '1-0', moves: 47, accA: 93.8, accB: 88.9 }
+            { gameNum: 1, result: '1-0', moves: 44 },
+            { gameNum: 2, result: '0.5-0.5', moves: 38 },
+            { gameNum: 3, result: '0-1', moves: 51 },
+            { gameNum: 4, result: '1-0', moves: 47 }
           ]
         }
       ];
 
       const defaultSwiss = createEmptySwissBracket(seedPlayers.slice(0, 16).map(p => p.id));
 
-      return {
+      const data = {
         players: seedPlayers,
         matches: sampleMatches,
         tournaments: [
           {
             id: 'tour_1',
             name: 'PGL Chess Major Singapore 2026',
-            format: 'group_playoff', // 'group_playoff' | 'group_only' | 'playoff_only'
-            playoffSize: 8, // 2 (1/2), 4 (1/4), 8 (1/8), 16 (1/16)
+            format: 'group_playoff',
+            playoffSize: 8,
             isWorldChamp: false,
             year: '2026',
             dates: '30 ноя — 14 дек 2026',
@@ -567,10 +695,13 @@
           }
         ]
       };
+
+      data.players.forEach(p => recomputePlayerStatsFromMatches(p, data.matches, data.tournaments));
+      return data;
     }
 
     // =========================================================================
-    // 3. SWISS & SCALABLE PLAYOFF BRACKET STRUCTURES (1/2, 1/4, 1/8, 1/16)
+    // 4. SWISS & SCALABLE PLAYOFF BRACKET STRUCTURES (1/2, 1/4, 1/8, 1/16)
     // =========================================================================
     function createEmptySwissBracket(playerIds16 = []) {
       const makeMatches = (prefix, count, seedPairs = []) => {
@@ -621,7 +752,6 @@
       2: 'Финал'
     };
 
-    // Builds rounds dynamically from `size` (2 = 1/2, 4 = 1/4, 8 = 1/8, 16 = 1/16) down to Final (1 match)
     function createPlayoffBracket(size = 8, seededPlayers = []) {
       const validSize = [2, 4, 8, 16].includes(Number(size)) ? Number(size) : 8;
       const rounds = [];
@@ -670,7 +800,7 @@
     }
 
     // =========================================================================
-    // 4. STATE MANAGEMENT & AUTO-RATING ENGINE
+    // 5. STATE MANAGEMENT & PERSISTENCE
     // =========================================================================
     let appData = null;
     let route = { page: 'ranking', id: null };
@@ -689,6 +819,8 @@
             if (!appData.tournaments) appData.tournaments = [];
             appData.players.forEach(p => {
               if (!Array.isArray(p.trophies)) p.trophies = [];
+              if (typeof p.basePoints !== 'number') p.basePoints = Number(p.points || 600);
+              if (typeof p.baseElo !== 'number') p.baseElo = Number(p.elo || 2650);
             });
             appData.tournaments.forEach(t => {
               if (!t.format) t.format = 'group_playoff';
@@ -698,6 +830,7 @@
               }
               if (!t.swiss) t.swiss = createEmptySwissBracket([]);
             });
+            recomputeAllPlayersStats();
             return;
           }
         }
@@ -722,60 +855,6 @@
       }
     }
 
-    function applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games = [], pointsReward = 15) {
-      const pA = getPlayerById(playerAId);
-      const pB = getPlayerById(playerBId);
-      if (!pA || !pB) return;
-
-      const gameCount = games.length || 1;
-      let aWins = 0, bWins = 0, draws = 0;
-      let sumAccA = 0, sumAccB = 0;
-
-      games.forEach(g => {
-        if (g.result === '1-0') aWins++;
-        else if (g.result === '0-1') bWins++;
-        else draws++;
-        sumAccA += Number(g.accA) || 93;
-        sumAccB += Number(g.accB) || 92;
-      });
-
-      const avgGameAccA = sumAccA / gameCount;
-      const avgGameAccB = sumAccB / gameCount;
-
-      pA.games = (Number(pA.games) || 0) + gameCount;
-      pB.games = (Number(pB.games) || 0) + gameCount;
-
-      pA.wins = (Number(pA.wins) || 0) + aWins;
-      pA.draws = (Number(pA.draws) || 0) + draws;
-      pA.losses = (Number(pA.losses) || 0) + bWins;
-
-      pB.wins = (Number(pB.wins) || 0) + bWins;
-      pB.draws = (Number(pB.draws) || 0) + draws;
-      pB.losses = (Number(pB.losses) || 0) + aWins;
-
-      pA.accuracy = Number((((Number(pA.accuracy) || 92) * 4 + avgGameAccA) / 5).toFixed(1));
-      pB.accuracy = Number((((Number(pB.accuracy) || 92) * 4 + avgGameAccB) / 5).toFixed(1));
-
-      const aMatchWon = Number(scoreA) > Number(scoreB);
-      const perfDeltaA = aMatchWon ? 0.03 : -0.02;
-      const perfDeltaB = !aMatchWon ? 0.03 : -0.02;
-
-      pA.rating2 = Number(Math.max(0.55, Math.min(1.65, (Number(pA.rating2) || 1.05) * 0.92 + (1.05 + perfDeltaA) * 0.08)).toFixed(2));
-      pB.rating2 = Number(Math.max(0.55, Math.min(1.65, (Number(pB.rating2) || 1.05) * 0.92 + (1.05 + perfDeltaB) * 0.08)).toFixed(2));
-
-      if (aMatchWon) {
-        pA.points = (Number(pA.points) || 0) + pointsReward;
-        pB.points = Math.max(0, (Number(pB.points) || 0) - Math.round(pointsReward * 0.4));
-        pA.elo = (Number(pA.elo) || 2500) + 4;
-        pB.elo = Math.max(1000, (Number(pB.elo) || 2500) - 4);
-      } else {
-        pB.points = (Number(pB.points) || 0) + pointsReward;
-        pA.points = Math.max(0, (Number(pA.points) || 0) - Math.round(pointsReward * 0.4));
-        pB.elo = (Number(pB.elo) || 2500) + 4;
-        pA.elo = Math.max(1000, (Number(pA.elo) || 2500) - 4);
-      }
-    }
-
     function awardTournamentTrophy(tour, championId) {
       if (!tour || !championId) return;
       const champ = getPlayerById(championId);
@@ -795,9 +874,7 @@
         icon: trophyIcon
       });
 
-      const bonusPts = isWorld ? 120 : 45;
-      champ.points = (Number(champ.points) || 0) + bonusPts;
-      champ.rating2 = Number(Math.min(1.65, (Number(champ.rating2) || 1.1) + (isWorld ? 0.06 : 0.02)).toFixed(2));
+      recomputePlayerStatsFromMatches(champ, appData.matches, appData.tournaments);
       tour.playoff.trophyAwardedToId = championId;
 
       showToast(
@@ -807,7 +884,6 @@
       );
     }
 
-    // Delete trophy directly from player profile or editor
     function deletePlayerTrophy(playerId, trophyId, event = null) {
       if (event) event.stopPropagation();
       const p = getPlayerById(playerId);
@@ -817,6 +893,7 @@
       if (!confirm(`Удалить трофей «${tr.name}» из профиля игрока ${p.nick}?`)) return;
 
       p.trophies = (p.trophies || []).filter(t => t.id !== trophyId);
+      recomputePlayerStatsFromMatches(p, appData.matches, appData.tournaments);
       saveAppData();
       showToast(`Трофей «${tr.name}» удалён из профиля`);
 
@@ -878,7 +955,7 @@
     }
 
     // =========================================================================
-    // 5. RANKING ORDER (AUTO BY POINTS + MANUAL DRAG-AND-DROP OVERRIDE)
+    // 6. RANKING ORDER (AUTO BY POINTS + MANUAL DRAG-AND-DROP OVERRIDE)
     // =========================================================================
     function getSortedPlayers() {
       return [...appData.players].sort((a, b) => {
@@ -929,7 +1006,6 @@
       const [moved] = list.splice(fromIdx, 1);
       list.splice(toIdx, 0, moved);
 
-      // Update rankDelta visually and persist manual order
       const oldRank = fromIdx + 1;
       const newRank = toIdx + 1;
       moved.rankDelta = oldRank - newRank;
@@ -960,7 +1036,7 @@
     }
 
     // =========================================================================
-    // 6. ROUTING
+    // 7. ROUTING
     // =========================================================================
     function navigate(page, id = null) {
       route = { page, id };
@@ -988,7 +1064,7 @@
     }
 
     // =========================================================================
-    // 7. PAGE: WORLD PLAYER RANKING (WITH DRAG & DROP + AUTO SUCCESSES)
+    // 8. PAGE: WORLD PLAYER RANKING (WITH DRAG & DROP + FORMULA STATS)
     // =========================================================================
     function togglePlayerExpand(playerId) {
       if (expandedPlayerIds.has(playerId)) expandedPlayerIds.delete(playerId);
@@ -1008,7 +1084,7 @@
               Мировой рейтинг шахматистов на ${todayStr}
             </h1>
             <p class="text-xs text-[#929a9e] mt-0.5">
-              Очки и рейтинг растут от побед, но вы можете перетаскивать игроков за ручку <strong class="text-white">⋮⋮</strong> в любой момент
+              Очки, Rating 2.0, точность и % белых/чёрных считаются по формуле от побед и поражений • Перетаскивайте за <strong class="text-white">⋮⋮</strong> в любой момент
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1081,7 +1157,7 @@
                         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
                           <div>
                             <span class="text-base font-extrabold text-white">${escHtml(p.realName || p.nick)}</span>
-                            ${p.club ? `<span class="text-xs text-[#929a9e] ml-2">• Клуб: <span class="text-[#cbd5e1] font-semibold">${escHtml(p.club)}</span></span>` : ''}
+                            <span class="text-xs text-[#929a9e] ml-2">• W: <strong class="text-emerald-400">${p.wins || 0}</strong> / D: <strong class="text-[#cbd5e1]">${p.draws || 0}</strong> / L: <strong class="text-rose-400">${p.losses || 0}</strong></span>
                           </div>
                           <span class="text-xs text-[#929a9e]">Партий: <strong class="text-white">${p.games || 0}</strong> • Трофеев: <strong class="text-amber-300">${(p.trophies || []).length}</strong></span>
                         </div>
@@ -1112,7 +1188,7 @@
                         Профиль, трофеи и матчи 1v1
                       </button>
                       <button onclick="openPlayerModal('${p.id}')" class="text-[#b8c0c8] hover:text-white py-0.5 transition">
-                        Редактировать профиль и трофеи
+                        Редактировать базу и трофеи
                       </button>
                     </div>
                   </div>
@@ -1125,7 +1201,7 @@
     }
 
     // =========================================================================
-    // 8. PAGE: PLAYER PROFILE + BOTTOM TROPHY LINE (WITH DELETE BUTTON & STAR)
+    // 9. PAGE: PLAYER PROFILE + BOTTOM TROPHY LINE
     // =========================================================================
     function renderPlayerProfilePage(playerId) {
       const p = getPlayerById(playerId);
@@ -1153,7 +1229,7 @@
                     ${p.title && p.title !== 'NONE' ? `<span class="text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded">${escHtml(p.title)}</span>` : ''}
                     <h1 class="text-2xl font-extrabold text-white">${escHtml(p.nick)}</h1>
                   </div>
-                  <div class="text-xs text-[#929a9e] mt-1">${escHtml(p.realName || 'Профессиональный шахматист')} ${p.club ? `• ${escHtml(p.club)}` : ''}</div>
+                  <div class="text-xs text-[#929a9e] mt-1">${escHtml(p.realName || 'Профессиональный шахматист')} • Побед: <strong class="text-emerald-400">${p.wins || 0}</strong> • Ничьих: <strong class="text-[#cbd5e1]">${p.draws || 0}</strong> • Поражений: <strong class="text-rose-400">${p.losses || 0}</strong></div>
                   <div class="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-[#b8c0c8]">
                     <div>Мировой ранг: <span class="font-extrabold text-white">#${rank}</span></div>
                     <div>Очки рейтинга: <span class="font-extrabold text-[#4c8bf5]">${p.points} pts</span></div>
@@ -1193,7 +1269,6 @@
             </div>
           </div>
 
-          <!-- BOTTOM TROPHY LINE -->
           <div class="bg-[#1a1e23] px-3.5 py-1.5 border-t border-[#323a43] flex items-center justify-between text-[11px]">
             <span class="font-bold uppercase tracking-wider text-[#929a9e]">Трофеи и достижения игрока (${trophies.length})</span>
             <span class="text-[#7c8691]">Наведите на трофей и нажмите ✕ для удаления • ★ — Чемпионат мира</span>
@@ -1258,7 +1333,7 @@
     }
 
     // =========================================================================
-    // 9. PAGE: STATS LEADERBOARD
+    // 10. PAGE: STATS LEADERBOARD
     // =========================================================================
     function renderStatsLeaderboardPage() {
       const players = [...appData.players].sort((a, b) => (b.rating2 || 0) - (a.rating2 || 0));
@@ -1267,7 +1342,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h1 class="text-xl font-extrabold text-white">Статистика лучших шахматистов (Rating 2.0)</h1>
-            <p class="text-xs text-[#929a9e]">Автоматически обновляемые показатели Rating 2.0, точности ходов, FIDE ELO и очков</p>
+            <p class="text-xs text-[#929a9e]">Все показатели автоматически вычисляются по формуле от побед, ничьих и поражений</p>
           </div>
           <button onclick="openPlayerModal()" class="hltv-btn hltv-btn-primary">+ Добавить игрока</button>
         </div>
@@ -1279,7 +1354,7 @@
                 <th class="py-2.5 px-3">#</th>
                 <th class="py-2.5 px-3">Игрок</th>
                 <th class="py-2.5 px-3 text-right">Очки</th>
-                <th class="py-2.5 px-3 text-right">Партии</th>
+                <th class="py-2.5 px-3 text-right">W / D / L</th>
                 <th class="py-2.5 px-3 text-right">FIDE ELO</th>
                 <th class="py-2.5 px-3 text-right">Точность</th>
                 <th class="py-2.5 px-3 text-right">Белые / Чёрные</th>
@@ -1303,7 +1378,7 @@
                       </div>
                     </td>
                     <td class="py-2 px-3 text-right font-bold text-[#4c8bf5]">${p.points || 0}</td>
-                    <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.games || 0}</td>
+                    <td class="py-2 px-3 text-right text-[#cbd5e1] font-semibold">${p.wins || 0}/${p.draws || 0}/${p.losses || 0}</td>
                     <td class="py-2 px-3 text-right font-bold text-amber-300">${p.elo || 2500}</td>
                     <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.accuracy || 90}%</td>
                     <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.whiteWin || 55}% / ${p.blackWin || 45}%</td>
@@ -1321,7 +1396,7 @@
     }
 
     // =========================================================================
-    // 10. PAGE: TOURNAMENTS (GROUP, PLAYOFF WITH 1/2..1/16, OR BOTH)
+    // 11. PAGE: TOURNAMENTS (GROUP, PLAYOFF WITH 1/2..1/16, OR BOTH)
     // =========================================================================
     function formatLabel(tour) {
       if (tour.format === 'group_only') return 'Только групповой этап (Швейцарка)';
@@ -1364,7 +1439,6 @@
           <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Новый турнир</button>
         </div>
 
-        <!-- Tournament Header Card -->
         <div class="hltv-card p-4 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
             <div class="relative w-14 h-14 rounded bg-[#1b2025] border border-[#3e4752] flex items-center justify-center shrink-0">
@@ -1403,7 +1477,6 @@
           </div>
         </div>
 
-        <!-- GROUP STAGE (SWISS 1v1) -->
         ${hasGroup ? `
           <div class="hltv-card p-3 sm:p-4 mb-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
@@ -1423,7 +1496,6 @@
           </div>
         ` : ''}
 
-        <!-- PLAYOFF STAGE -->
         ${hasPlayoff ? `
           <div class="hltv-card p-3 sm:p-4 mb-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
@@ -1450,7 +1522,6 @@
           </div>
         ` : ''}
 
-        <!-- Tournament Match History -->
         <div class="hltv-card p-4">
           <h3 class="text-sm font-bold text-white mb-3">Сыгранные матчи турнира (${tourMatches.length})</h3>
           ${renderMatchesTable(tourMatches)}
@@ -1459,7 +1530,7 @@
     }
 
     // =========================================================================
-    // 11. SWISS BRACKET CANVAS & STEP-BY-STEP ADVANCEMENT
+    // 12. SWISS BRACKET CANVAS & STEP-BY-STEP ADVANCEMENT
     // =========================================================================
     function renderSwissBracketCanvas(tour) {
       const s = tour.swiss;
@@ -1657,7 +1728,7 @@
     }
 
     // =========================================================================
-    // 12. SCALABLE PLAYOFF BRACKET RENDER (SUPPORTS 1/2, 1/4, 1/8, 1/16)
+    // 13. SCALABLE PLAYOFF BRACKET RENDER (SUPPORTS 1/2, 1/4, 1/8, 1/16)
     // =========================================================================
     function renderPlayoffBracket(tour) {
       const po = tour.playoff || createPlayoffBracket(tour.playoffSize || 8, []);
@@ -1712,7 +1783,6 @@
             <div class="text-[#4b5663] font-black text-lg shrink-0">→</div>
           `).join('')}
 
-          <!-- Champion & Trophy -->
           <div class="w-44 bg-[#1b2025] border ${tour.isWorldChamp ? 'border-yellow-400/60' : 'border-[#3e4752]'} rounded p-3 flex flex-col items-center text-center shrink-0">
             <div class="text-[11px] font-extrabold uppercase ${tour.isWorldChamp ? 'text-yellow-300' : 'text-emerald-400'} mb-2">
               ${tour.isWorldChamp ? '★ Чемпион мира' : '🏆 Победитель'}
@@ -1785,7 +1855,7 @@
     }
 
     // =========================================================================
-    // 13. MANUAL SEEDING MODAL (SWISS 0:0 OR ANY PLAYOFF SIZE: 1/2, 1/4, 1/8, 1/16)
+    // 14. MANUAL SEEDING MODAL
     // =========================================================================
     function openManualSeedingModal(tourId, targetMode = 'swiss') {
       const tour = appData.tournaments.find(t => t.id === tourId);
@@ -1836,7 +1906,7 @@
       });
 
       const body = `
-        <p class="text-xs text-[#929a9e]">Расставьте игроков в пары стартового раунда <strong>0:0</strong> вручную в нужном вам порядке. Последующие стадии (1:0, 0:1 и далее) будут заполняться по мере побед.</p>
+        <p class="text-xs text-[#929a9e]">Расставьте игроков в пары стартового раунда <strong>0:0</strong> вручную в нужном вам порядке.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[420px] overflow-y-auto pr-1">
           ${[0, 1, 2, 3, 4, 5, 6, 7].map(mIdx => `
             <div class="bg-[#1e2328] p-2.5 rounded border border-[#363e47] space-y-1.5">
@@ -1894,7 +1964,7 @@
     }
 
     // =========================================================================
-    // 14. SWISS & SCALABLE PLAYOFF MATCH RESULT MODALS
+    // 15. SWISS & SCALABLE PLAYOFF MATCH RESULT MODALS
     // =========================================================================
     const SWISS_TRANSITIONS = {
       r0_0: { win: 'r1_0', loss: 'r0_1', label: '0:0' },
@@ -1935,7 +2005,7 @@
 
       const renderGameRows = () => {
         return [1, 2, 3, 4].map(gNum => {
-          const existingGame = (m.games || [])[gNum - 1] || { result: gNum <= 2 ? '1-0' : '0.5-0.5', accA: 94.5, accB: 92.1 };
+          const existingGame = (m.games || [])[gNum - 1] || { result: gNum <= 2 ? '1-0' : '0.5-0.5' };
           return `
             <div class="grid grid-cols-12 gap-2 items-center bg-[#1b2025] px-2.5 py-1.5 rounded border border-[#323a42] text-xs">
               <div class="col-span-2 font-bold text-[#929a9e]">Партия #${gNum}</div>
@@ -1956,7 +2026,7 @@
       const body = `
         <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
           <div class="text-xs text-[#929a9e] mb-2">
-            Стадия <span class="text-white font-bold">${stageInfo.label}</span> • Победитель идёт в <span class="text-emerald-400 font-bold">${stageInfo.win.replace('r','').replace('out','').replace('_',' : ')}</span>, проигравший — в <span class="text-rose-400 font-bold">${stageInfo.loss.replace('r','').replace('out','').replace('_',' : ')}</span>
+            Стадия <span class="text-white font-bold">${stageInfo.label}</span> • Вся статистика игроков пересчитается автоматически по формуле
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2003,7 +2073,7 @@
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="saveSwissMatchResult('${tourId}', '${stageKey}', ${matchIdx})" class="hltv-btn hltv-btn-success">✓ Сохранить результат и продвинуть</button>
+        <button onclick="saveSwissMatchResult('${tourId}', '${stageKey}', ${matchIdx})" class="hltv-btn hltv-btn-success">✓ Сохранить и пересчитать стат.</button>
       `;
 
       openModal(`Матч 1v1 (${stageInfo.label}) — ${tour.name}`, body, footer);
@@ -2074,9 +2144,7 @@
       const games = [1, 2, 3, 4].map(gNum => ({
         gameNum: gNum,
         result: document.getElementById(`sw-g-res-${gNum}`).value,
-        moves: 34 + gNum * 5,
-        accA: Number((92.5 + Math.random() * 4.5).toFixed(1)),
-        accB: Number((90.5 + Math.random() * 4.5).toFixed(1))
+        moves: 34 + gNum * 5
       }));
 
       m.scoreA = scoreA;
@@ -2113,13 +2181,13 @@
       if (existingHistIdx !== -1) appData.matches[existingHistIdx] = matchRecord;
       else appData.matches.push(matchRecord);
 
-      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, tour.isWorldChamp ? 25 : 14);
+      recomputeAllPlayersStats();
 
       saveAppData();
       closeModal();
       render();
       const winPlayer = getPlayerById(winnerId);
-      showToast(`Победа ${winPlayer?.nick || ''}! Рейтинг и сетка обновлены`);
+      showToast(`Победа ${winPlayer?.nick || ''}! Статистика пересчитана по формуле`);
     }
 
     function openPlayoffMatchModal(tourId, roundIdx, matchId) {
@@ -2218,8 +2286,8 @@
       }
 
       const games = [
-        { gameNum: 1, result: scoreA > scoreB ? '1-0' : '0-1', moves: 42, accA: 95.4, accB: 92.8 },
-        { gameNum: 2, result: '0.5-0.5', moves: 39, accA: 93.9, accB: 94.1 }
+        { gameNum: 1, result: scoreA > scoreB ? '1-0' : '0-1', moves: 42 },
+        { gameNum: 2, result: '0.5-0.5', moves: 39 }
       ];
 
       appData.matches.push({
@@ -2235,18 +2303,18 @@
         games
       });
 
-      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, tour.isWorldChamp ? 35 : 20);
+      recomputeAllPlayersStats();
 
       saveAppData();
       closeModal();
       render();
       if (!isFinalRound) {
-        showToast('Результат плей-офф сохранён, победитель прошёл в следующий раунд!');
+        showToast('Результат плей-офф сохранён, статистика пересчитана!');
       }
     }
 
     // =========================================================================
-    // 15. TOURNAMENT MODAL (FORMAT + PLAYOFF STAGE SIZE 1/2, 1/4, 1/8, 1/16)
+    // 16. TOURNAMENT MODAL
     // =========================================================================
     function openTournamentModal(tourId = null) {
       const existing = tourId ? appData.tournaments.find(t => t.id === tourId) : null;
@@ -2398,6 +2466,7 @@
             });
           });
         }
+        recomputeAllPlayersStats();
         showToast('Турнир обновлён');
       } else {
         const checkedIds = Array.from(document.querySelectorAll('.tr-pl-cb:checked')).map(cb => cb.value);
@@ -2451,7 +2520,7 @@
     }
 
     // =========================================================================
-    // 16. PLAYER MODAL (WITH TROPHY DELETE + PC/URL IMAGE UPLOAD)
+    // 17. PLAYER MODAL (BASE POINTS/ELO + TROPHY DELETE + FORMULA RECOMPUTE)
     // =========================================================================
     function openPlayerModal(playerId = null) {
       const existing = playerId ? getPlayerById(playerId) : null;
@@ -2490,28 +2559,15 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Очки рейтинга (ChessTV pts)</label>
-              <input id="ep-points" type="number" class="hltv-input" value="${existing?.points ?? 500}" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Базовые очки (до матчей)</label>
+              <input id="ep-base-points" type="number" class="hltv-input" value="${existing?.basePoints ?? 600}" />
             </div>
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">FIDE ELO</label>
-              <input id="ep-elo" type="number" class="hltv-input" value="${existing?.elo ?? 2650}" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Базовый FIDE ELO</label>
+              <input id="ep-base-elo" type="number" class="hltv-input" value="${existing?.baseElo ?? 2650}" />
             </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Rating 2.0 (авто или вручную)</label>
-              <input id="ep-r2" type="number" step="0.01" class="hltv-input" value="${existing?.rating2 ?? 1.10}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Точность ходов (%)</label>
-              <input id="ep-acc" type="number" step="0.1" class="hltv-input" value="${existing?.accuracy ?? 92.5}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Белыми (%)</label>
-              <input id="ep-ww" type="number" class="hltv-input" value="${existing?.whiteWin ?? 58}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Чёрными (%)</label>
-              <input id="ep-bw" type="number" class="hltv-input" value="${existing?.blackWin ?? 46}" />
+            <div class="sm:col-span-2 bg-[#1b2025] p-2.5 rounded border border-[#323a42] text-[11px] text-[#929a9e]">
+              Итоговый <strong class="text-white">Rating 2.0</strong>, <strong class="text-white">Точность %</strong>, <strong class="text-white">Белые / Чёрные %</strong> и <strong class="text-white">Очки</strong> пересчитываются автоматически по формуле при каждом матче.
             </div>
             <div class="sm:col-span-2">
               <label class="block text-[11px] text-[#929a9e] mb-1">URL фото игрока (или загрузите с ПК слева)</label>
@@ -2520,7 +2576,6 @@
           </div>
         </div>
 
-        <!-- Player Trophies Section -->
         <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2.5">
           <div class="text-xs font-bold text-white">Трофеи игрока (${trophies.length})</div>
           ${trophies.length > 0 ? `
@@ -2575,6 +2630,7 @@
         isWorldChamp,
         icon: trophyCupSvg(name.slice(0, 3), isWorldChamp ? '#facc15' : '#38bdf8', isWorldChamp ? '#b45309' : '#1d4ed8', isWorldChamp)
       });
+      recomputePlayerStatsFromMatches(p, appData.matches, appData.tournaments);
       saveAppData();
       openPlayerModal(playerId);
       showToast('Трофей добавлен игроку');
@@ -2594,22 +2650,16 @@
         realName: document.getElementById('ep-real').value.trim(),
         country: document.getElementById('ep-country').value,
         title: document.getElementById('ep-title').value,
-        points: Number(document.getElementById('ep-points').value) || 0,
+        basePoints: Number(document.getElementById('ep-base-points').value) || 600,
+        baseElo: Number(document.getElementById('ep-base-elo').value) || 2650,
         rankDelta: existing?.rankDelta ?? 0,
         manualRank: existing?.manualRank,
-        elo: Number(document.getElementById('ep-elo').value) || 2500,
-        rating2: Number(document.getElementById('ep-r2').value) || 1.05,
-        accuracy: Number(document.getElementById('ep-acc').value) || 90,
-        games: existing?.games ?? 0,
-        wins: existing?.wins ?? 0,
-        draws: existing?.draws ?? 0,
-        losses: existing?.losses ?? 0,
-        whiteWin: Number(document.getElementById('ep-ww').value) || 55,
-        blackWin: Number(document.getElementById('ep-bw').value) || 45,
         club: existing?.club || '',
         photo: document.getElementById('ep-photo').value.trim() || avatarSvg(nick),
         trophies: existing?.trophies || []
       };
+
+      recomputePlayerStatsFromMatches(playerObj, appData.matches, appData.tournaments);
 
       if (existing) {
         const idx = appData.players.findIndex(p => p.id === playerId);
@@ -2639,7 +2689,7 @@
     }
 
     // =========================================================================
-    // 17. MATCHES 1v1 PAGE & MODALS
+    // 18. MATCHES 1v1 PAGE & MODALS
     // =========================================================================
     function renderMatchesPage() {
       const matches = [...appData.matches].reverse();
@@ -2647,7 +2697,7 @@
         <div class="flex items-center justify-between gap-2 mb-4">
           <div>
             <h1 class="text-xl font-extrabold text-white">Результаты матчей 1 на 1 и статистика партий</h1>
-            <p class="text-xs text-[#929a9e]">Все сыгранные личные встречи между шахматистами</p>
+            <p class="text-xs text-[#929a9e]">Победы и поражения автоматически пересчитывают рейтинг, точность и % побед белыми/чёрными</p>
           </div>
           <button onclick="openAddStandaloneMatchModal()" class="hltv-btn hltv-btn-primary">+ Добавить матч 1v1</button>
         </div>
@@ -2741,7 +2791,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <div class="text-xs font-bold text-[#929a9e]">Результаты партий матча (рейтинг и очки пересчитаются сами):</div>
+          <div class="text-xs font-bold text-[#929a9e]">Результаты партий матча (всю статистику пересчитает формула):</div>
           ${[1, 2, 3, 4].map(g => `
             <div class="flex items-center justify-between bg-[#1e2328] px-3 py-1.5 rounded border border-[#343c45] text-xs">
               <span class="font-bold text-[#929a9e]">Партия #${g}</span>
@@ -2757,7 +2807,7 @@
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="saveStandaloneMatch()" class="hltv-btn hltv-btn-primary">💾 Сохранить и пересчитать рейтинг</button>
+        <button onclick="saveStandaloneMatch()" class="hltv-btn hltv-btn-primary">💾 Сохранить и пересчитать по формуле</button>
       `;
 
       openModal('Добавить матч 1 на 1', body, footer);
@@ -2780,9 +2830,7 @@
         return {
           gameNum: g,
           result: res,
-          moves: 38 + g * 4,
-          accA: Number((93 + Math.random() * 4).toFixed(1)),
-          accB: Number((91 + Math.random() * 4).toFixed(1))
+          moves: 38 + g * 4
         };
       });
 
@@ -2799,12 +2847,12 @@
         games
       });
 
-      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, 15);
+      recomputeAllPlayersStats();
 
       saveAppData();
       closeModal();
       render();
-      showToast('Матч добавлен, Rating 2.0 и очки пересчитаны');
+      showToast('Матч добавлен, вся статистика пересчитана по формуле');
     }
 
     function openMatchDetailsModal(matchId) {
@@ -2841,9 +2889,9 @@
             ${(m.games || []).map(g => `
               <tr>
                 <td class="py-2 px-2.5 font-bold text-[#929a9e]">#${g.gameNum}</td>
-                <td class="py-2 px-2.5 font-semibold text-white">${pA ? escHtml(pA.nick) : 'Игрок 1'} <span class="text-[10px] text-emerald-400">(${g.accA || 93}%)</span></td>
+                <td class="py-2 px-2.5 font-semibold text-white">${pA ? escHtml(pA.nick) : 'Игрок 1'}</td>
                 <td class="py-2 px-2.5 text-center font-extrabold text-amber-300">${escHtml(g.result)}</td>
-                <td class="py-2 px-2.5 text-right font-semibold text-white"><span class="text-[10px] text-emerald-400">(${g.accB || 91}%)</span> ${pB ? escHtml(pB.nick) : 'Игрок 2'}</td>
+                <td class="py-2 px-2.5 text-right font-semibold text-white">${pB ? escHtml(pB.nick) : 'Игрок 2'}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -2854,15 +2902,16 @@
     }
 
     function deleteMatch(matchId) {
-      if (!confirm('Удалить этот матч из истории?')) return;
+      if (!confirm('Удалить этот матч? Статистика игроков автоматически пересчитается.')) return;
       appData.matches = appData.matches.filter(m => m.id !== matchId);
+      recomputeAllPlayersStats();
       saveAppData();
-      showToast('Матч удалён');
+      showToast('Матч удалён, статистика пересчитана');
       render();
     }
 
     // =========================================================================
-    // 18. MODAL & LOCAL STORAGE BACKUP
+    // 19. MODAL & LOCAL STORAGE BACKUP
     // =========================================================================
     function openModal(title, bodyHtml, footerHtml, maxWidthClass = 'max-w-2xl') {
       const box = document.getElementById('modal-box');
@@ -2881,7 +2930,7 @@
       const body = `
         <div class="bg-[#1e2328] p-3.5 rounded border border-[#363e47] space-y-2.5">
           <div class="text-xs font-bold text-emerald-400">✓ Автосохранение в браузере (LocalStorage) активно</div>
-          <p class="text-xs text-[#929a9e]">Все игроки, трофеи, рейтинги, матчи 1v1 и турнирные сетки сохраняются локально после обновления страницы.</p>
+          <p class="text-xs text-[#929a9e]">Все игроки, трофеи, формульные показатели, матчи 1v1 и турнирные сетки сохраняются локально после обновления страницы.</p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="downloadJsonBackup()" class="hltv-btn hltv-btn-primary">⬇ Скачать бэкап (.json)</button>
             <label class="hltv-btn cursor-pointer">
@@ -2915,6 +2964,7 @@
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.players)) throw new Error('Неверный формат');
           appData = parsed;
+          recomputeAllPlayersStats();
           saveAppData();
           closeModal();
           render();
