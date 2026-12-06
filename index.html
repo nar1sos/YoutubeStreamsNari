@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChessTV.org — Мировой рейтинг команд, турниры и статистика шахмат</title>
+  <title>ChessTV.org — Мировой рейтинг игроков, турниры 1v1 и статистика шахмат</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,19 +115,7 @@
       border-color: #4c8bf5;
     }
 
-    .player-tile {
-      background: linear-gradient(180deg, #2b323a 0%, #1c2025 100%);
-      border: 1px solid #3b444e;
-      border-radius: 3px;
-      overflow: hidden;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .player-tile:hover {
-      border-color: #5c6b7a;
-      transform: translateY(-2px);
-    }
-
-    /* Swiss Bracket Styles (HLTV Major Group Play replica) */
+    /* Swiss Bracket Styles (1v1) */
     .swiss-match-box {
       background-color: #2c333b;
       border: 1px solid #3f4852;
@@ -149,7 +137,7 @@
       background-color: #343d46;
     }
 
-    .swiss-team-circle {
+    .swiss-player-circle {
       width: 34px;
       height: 34px;
       border-radius: 50%;
@@ -162,13 +150,13 @@
       flex-shrink: 0;
       position: relative;
     }
-    .swiss-team-circle.winner {
+    .swiss-player-circle.winner {
       border-color: #2ecc71;
-      box-shadow: 0 0 8px rgba(46, 204, 113, 0.35);
+      box-shadow: 0 0 8px rgba(46, 204, 113, 0.4);
     }
-    .swiss-team-circle.loser {
+    .swiss-player-circle.loser {
       border-color: #e74c3c;
-      opacity: 0.55;
+      opacity: 0.52;
     }
 
     .swiss-outcome-green {
@@ -202,8 +190,104 @@
     }
     .outcome-slot.filled {
       border-style: solid;
-      border-color: rgba(255,255,255,0.6);
+      border-color: rgba(255,255,255,0.7);
       background-color: #1b2024;
+    }
+
+    /* Playoff Bracket Card */
+    .po-match-card {
+      background-color: #282f37;
+      border: 1px solid #3d4752;
+      border-radius: 4px;
+      width: 215px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .po-match-card:hover {
+      border-color: #60a5fa;
+      transform: translateY(-1px);
+    }
+    .po-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      font-size: 12px;
+      border-bottom: 1px solid #353e48;
+    }
+    .po-slot:last-child {
+      border-bottom: none;
+    }
+    .po-slot.win {
+      background-color: rgba(34, 197, 94, 0.14);
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* Trophy Strip at bottom of Player Profile (HLTV + World Champ Gold Star) */
+    .trophy-strip {
+      display: flex;
+      align-items: stretch;
+      background-color: #1c2025;
+      border-top: 1px solid #353d46;
+      overflow-x: auto;
+    }
+    .trophy-item {
+      position: relative;
+      width: 78px;
+      min-width: 78px;
+      height: 74px;
+      background: linear-gradient(180deg, #2a313a 0%, #191d22 100%);
+      border-right: 1px solid #2f3740;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px 14px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+      user-select: none;
+    }
+    .trophy-item:hover {
+      background: linear-gradient(180deg, #343d48 0%, #1f242a 100%);
+    }
+    .trophy-item img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.55));
+    }
+    .trophy-year-badge {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #cbd5e1;
+      background: rgba(15, 18, 22, 0.85);
+      padding: 0 4px;
+      border-radius: 2px;
+    }
+    .world-champ-star {
+      position: absolute;
+      bottom: 4px;
+      left: 5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fde047, #eab308 70%, #a16207);
+      border: 1.5px solid #fef08a;
+      color: #1e1b04;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+      z-index: 4;
     }
 
     .rating-good { color: #4ade80; }
@@ -218,50 +302,46 @@
 </head>
 <body>
 
-  <!-- TOP NAVIGATION BAR (HLTV STYLE) -->
+  <!-- TOP NAVIGATION BAR -->
   <header class="bg-[#2d343c] border-b border-[#3e4752] sticky top-0 z-40 shadow-md">
     <div class="max-w-[1160px] mx-auto px-3 h-12 flex items-center justify-between gap-2">
       <div class="flex items-center gap-6">
-        <!-- Logo -->
         <a href="#" onclick="navigate('ranking'); return false;" class="flex items-center gap-2 text-white font-extrabold text-lg tracking-tight select-none">
           <div class="w-7 h-7 bg-[#4c8bf5] rounded flex items-center justify-center text-white font-black text-base shadow">♞</div>
           <span>Chess<span class="text-[#4c8bf5]">TV</span></span>
         </a>
 
-        <!-- Main Nav -->
         <nav class="hidden md:flex items-center h-12 text-[13px] font-semibold">
-          <button onclick="navigate('ranking')" id="nav-ranking" class="nav-tab h-full px-4 border-b-2 border-[#4c8bf5] text-white hover:bg-[#363e47] transition">Рейтинг</button>
-          <button onclick="navigate('players')" id="nav-players" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Игроки</button>
+          <button onclick="navigate('ranking')" id="nav-ranking" class="nav-tab h-full px-4 border-b-2 border-[#4c8bf5] text-white hover:bg-[#363e47] transition">Рейтинг игроков</button>
+          <button onclick="navigate('stats')" id="nav-stats" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Статистика</button>
           <button onclick="navigate('tournaments')" id="nav-tournaments" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Турниры</button>
-          <button onclick="navigate('matches')" id="nav-matches" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Матчи</button>
+          <button onclick="navigate('matches')" id="nav-matches" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Матчи 1v1</button>
         </nav>
       </div>
 
-      <!-- Right Controls: Save Status & Admin Actions -->
       <div class="flex items-center gap-2">
         <div id="save-indicator" class="hidden sm:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-[#38414a] px-2.5 py-1 rounded text-[#929a9e]" title="Все изменения автоматически сохраняются в браузере">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span>Сохранено</span>
         </div>
 
-        <button onclick="openTeamModal()" class="hltv-btn hltv-btn-primary" title="Добавить новую команду в рейтинг">
-          <span>+ Команда</span>
+        <button onclick="openPlayerModal()" class="hltv-btn hltv-btn-primary" title="Добавить нового игрока в рейтинг">
+          <span>+ Игрок</span>
         </button>
 
-        <button onclick="openTournamentModal()" class="hltv-btn" title="Создать новый турнир со швейцарской сеткой">
+        <button onclick="openTournamentModal()" class="hltv-btn" title="Создать турнир (группа, плей-офф или оба этапа)">
           <span>+ Турнир</span>
         </button>
 
-        <button onclick="openStorageModal()" class="hltv-btn" title="Бэкап и сброс локальной базы">
+        <button onclick="openStorageModal()" class="hltv-btn" title="Бэкап и управление локальной базой">
           <span>💾 База</span>
         </button>
       </div>
     </div>
 
-    <!-- Mobile Nav -->
     <div class="flex md:hidden border-t border-[#3a424b] bg-[#252b31] text-xs font-semibold">
       <button onclick="navigate('ranking')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Рейтинг</button>
-      <button onclick="navigate('players')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Игроки</button>
+      <button onclick="navigate('stats')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Статистика</button>
       <button onclick="navigate('tournaments')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Турниры</button>
       <button onclick="navigate('matches')" class="flex-1 py-2 text-center">Матчи</button>
     </div>
@@ -289,9 +369,9 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS & STORAGE KEYS
+    // 1. CONSTANTS & ARTWORK HELPERS
     // =========================================================================
-    const STORAGE_KEY = 'chesstv_hltv_data_v3';
+    const STORAGE_KEY = 'chesstv_players_portal_v2';
 
     const COUNTRIES = [
       { code: 'RU', name: 'Россия', flag: '🇷🇺' },
@@ -312,6 +392,8 @@
       { code: 'NL', name: 'Нидерланды', flag: '🇳🇱' }
     ];
 
+    const TITLES = ['GM', 'IM', 'FM', 'CM', 'WGM', 'NONE'];
+
     function getFlag(code) {
       const found = COUNTRIES.find(c => c.code === code);
       return found ? found.flag : '🏳️';
@@ -319,147 +401,82 @@
 
     function avatarSvg(name, bg = '#2b3440', fg = '#e6edf3') {
       const initials = (name || '?').slice(0, 2).toUpperCase();
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
         <defs>
           <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${bg}"/>
             <stop offset="100%" stop-color="#171b20"/>
           </linearGradient>
         </defs>
-        <rect width="200" height="200" fill="url(#g)"/>
-        <circle cx="100" cy="74" r="34" fill="#3a4452"/>
-        <path d="M40 185 C40 135, 160 135, 160 185" fill="#3a4452"/>
-        <text x="100" y="114" font-family="Inter, sans-serif" font-size="38" font-weight="800" fill="${fg}" text-anchor="middle" opacity="0.9">${initials}</text>
+        <rect width="220" height="220" fill="url(#g)"/>
+        <circle cx="110" cy="82" r="38" fill="#3a4452"/>
+        <path d="M44 205 C44 148, 176 148, 176 205" fill="#3a4452"/>
+        <text x="110" y="126" font-family="Inter, sans-serif" font-size="42" font-weight="800" fill="${fg}" text-anchor="middle" opacity="0.92">${initials}</text>
       </svg>`;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
-    function logoSvg(tag, color1 = '#4c8bf5', color2 = '#1e293b') {
-      const label = (tag || 'TM').slice(0, 4).toUpperCase();
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+    function trophyCupSvg(label = 'CUP', c1 = '#fbbf24', c2 = '#b45309', isWorld = false) {
+      const code = (label || 'CUP').slice(0, 4).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
         <defs>
-          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${color1}"/>
-            <stop offset="100%" stop-color="${color2}"/>
+          <linearGradient id="tgrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
           </linearGradient>
         </defs>
-        <path d="M60 8 L106 26 L106 64 C106 90 84 106 60 114 C36 106 14 90 14 64 L14 26 Z" fill="url(#lg)" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3"/>
-        <text x="60" y="70" font-family="Inter, sans-serif" font-size="28" font-weight="900" fill="#ffffff" text-anchor="middle">${label}</text>
+        <!-- Trophy cup -->
+        <path d="M36 22 H92 V48 C92 67 79 78 64 82 C49 78 36 67 36 48 Z" fill="url(#tgrad)" stroke="#fff" stroke-opacity="0.35" stroke-width="2.5"/>
+        <path d="M36 28 H22 C22 44 29 52 38 54" fill="none" stroke="url(#tgrad)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M92 28 H106 C106 44 99 52 90 54" fill="none" stroke="url(#tgrad)" stroke-width="5" stroke-linecap="round"/>
+        <rect x="58" y="82" width="12" height="16" fill="url(#tgrad)"/>
+        <rect x="42" y="98" width="44" height="10" rx="3" fill="url(#tgrad)" stroke="#fff" stroke-opacity="0.25" stroke-width="1.5"/>
+        <text x="64" y="57" font-family="Inter, sans-serif" font-size="16" font-weight="900" fill="#111827" text-anchor="middle">${code}</text>
+        ${isWorld ? `<circle cx="64" cy="14" r="6" fill="#fde047"/>` : ''}
       </svg>`;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
     // =========================================================================
-    // 2. DEFAULT SEED DATA (16 TEAMS FOR FULL SWISS + HLTV DEMO)
+    // 2. DEFAULT SEED DATA (16 PLAYERS + SAMPLE TROPHIES & TOURNAMENT)
     // =========================================================================
     function createInitialData() {
-      const seedTeams = [
+      const seedPlayers = [
         {
-          id: 'team_1',
-          name: 'NORDIC KINGS',
-          tag: 'NK',
-          points: 1000,
-          rankDelta: 0,
-          country: 'NO',
-          logo: logoSvg('NK', '#2563eb', '#0f172a'),
-          players: [
-            { id: 'p_101', nick: 'Magnus', realName: 'Magnus Carlsen', country: 'NO', elo: 2832, rating2: 1.34, accuracy: 96.4, whiteWin: 68, blackWin: 54, games: 142, photo: avatarSvg('MC', '#1d4ed8') },
-            { id: 'p_102', nick: 'Aryan', realName: 'Aryan Tari', country: 'NO', elo: 2641, rating2: 1.08, accuracy: 91.2, whiteWin: 55, blackWin: 44, games: 118, photo: avatarSvg('AT', '#1e40af') },
-            { id: 'p_103', nick: 'Christiansen', realName: 'Johan-Sebastian', country: 'NO', elo: 2635, rating2: 1.06, accuracy: 90.8, whiteWin: 54, blackWin: 43, games: 110, photo: avatarSvg('JC', '#1e3a8a') },
-            { id: 'p_104', nick: 'Hammer', realName: 'Jon Ludvig Hammer', country: 'NO', elo: 2609, rating2: 1.03, accuracy: 89.9, whiteWin: 52, blackWin: 41, games: 98, photo: avatarSvg('JH', '#172554') },
-            { id: 'p_105', nick: 'Urkedal', realName: 'Frode Urkedal', country: 'NO', elo: 2568, rating2: 0.99, accuracy: 88.7, whiteWin: 49, blackWin: 39, games: 86, photo: avatarSvg('FU', '#0f172a') }
+          id: 'pl_1', nick: 'Magnus', realName: 'Magnus Carlsen', title: 'GM', country: 'NO',
+          points: 1000, rankDelta: 0, elo: 2832, rating2: 1.34, accuracy: 96.4,
+          whiteWin: 68, blackWin: 54, games: 142, wins: 98, draws: 30, losses: 14,
+          club: 'Offerspill', photo: avatarSvg('MC', '#1d4ed8'),
+          trophies: [
+            { id: 'tr_m1', tournamentId: 'tour_wcc_26', name: 'Chess World Championship 2026', year: '2026', isWorldChamp: true, icon: trophyCupSvg('WCC', '#facc15', '#ca8a04', true) },
+            { id: 'tr_m2', tournamentId: 'tour_1', name: 'PGL Chess Major Singapore 2026', year: '2026', isWorldChamp: false, icon: trophyCupSvg('PGL', '#38bdf8', '#1d4ed8', false) },
+            { id: 'tr_m3', tournamentId: 'tour_cct', name: 'Champions Chess Tour Finals', year: '2025', isWorldChamp: false, icon: trophyCupSvg('CCT', '#a855f7', '#581c87', false) }
           ]
         },
         {
-          id: 'team_2',
-          name: 'TEAM SPIRIT CHESS',
-          tag: 'TS',
-          points: 945,
-          rankDelta: 1,
-          country: 'RU',
-          logo: logoSvg('TS', '#10b981', '#064e3b'),
-          players: [
-            { id: 'p_201', nick: 'Nepo', realName: 'Ian Nepomniachtchi', country: 'RU', elo: 2767, rating2: 1.24, accuracy: 94.8, whiteWin: 64, blackWin: 50, games: 135, photo: avatarSvg('IN', '#059669') },
-            { id: 'p_202', nick: 'Dubov', realName: 'Daniil Dubov', country: 'RU', elo: 2708, rating2: 1.18, accuracy: 93.1, whiteWin: 61, blackWin: 48, games: 129, photo: avatarSvg('DD', '#047857') },
-            { id: 'p_203', nick: 'Artemiev', realName: 'Vladislav Artemiev', country: 'RU', elo: 2702, rating2: 1.15, accuracy: 92.7, whiteWin: 59, blackWin: 47, games: 122, photo: avatarSvg('VA', '#065f46') },
-            { id: 'p_204', nick: 'Esipenko', realName: 'Andrey Esipenko', country: 'RU', elo: 2691, rating2: 1.12, accuracy: 92.0, whiteWin: 57, blackWin: 45, games: 115, photo: avatarSvg('AE', '#064e3b') },
-            { id: 'p_205', nick: 'Murzin', realName: 'Volodar Murzin', country: 'RU', elo: 2664, rating2: 1.09, accuracy: 91.4, whiteWin: 56, blackWin: 44, games: 104, photo: avatarSvg('VM', '#022c22') }
+          id: 'pl_2', nick: 'Hikaru', realName: 'Hikaru Nakamura', title: 'GM', country: 'US',
+          points: 965, rankDelta: 1, elo: 2802, rating2: 1.30, accuracy: 95.8,
+          whiteWin: 67, blackWin: 53, games: 145, wins: 96, draws: 32, losses: 17,
+          club: 'Falcons', photo: avatarSvg('HN', '#dc2626'),
+          trophies: [
+            { id: 'tr_h1', tournamentId: 'tour_speed', name: 'Speed Chess Championship', year: '2026', isWorldChamp: false, icon: trophyCupSvg('SCC', '#f59e0b', '#9a3412', false) }
           ]
         },
-        {
-          id: 'team_3',
-          name: 'MUMBAI TITANS',
-          tag: 'MT',
-          points: 890,
-          rankDelta: -1,
-          country: 'IN',
-          logo: logoSvg('MT', '#f59e0b', '#78350f'),
-          players: [
-            { id: 'p_301', nick: 'Gukesh', realName: 'Gukesh Dommaraju', country: 'IN', elo: 2783, rating2: 1.27, accuracy: 95.3, whiteWin: 65, blackWin: 51, games: 138, photo: avatarSvg('GD', '#d97706') },
-            { id: 'p_302', nick: 'Arjun', realName: 'Arjun Erigaisi', country: 'IN', elo: 2799, rating2: 1.29, accuracy: 95.6, whiteWin: 66, blackWin: 52, games: 141, photo: avatarSvg('AE', '#b45309') },
-            { id: 'p_303', nick: 'Pragg', realName: 'Rameshbabu Praggnanandhaa', country: 'IN', elo: 2749, rating2: 1.19, accuracy: 93.9, whiteWin: 61, blackWin: 48, games: 130, photo: avatarSvg('RP', '#92400e') },
-            { id: 'p_304', nick: 'Vidit', realName: 'Vidit Gujrathi', country: 'IN', elo: 2720, rating2: 1.13, accuracy: 92.4, whiteWin: 58, blackWin: 46, games: 119, photo: avatarSvg('VG', '#78350f') },
-            { id: 'p_305', nick: 'Nihal', realName: 'Nihal Sarin', country: 'IN', elo: 2695, rating2: 1.11, accuracy: 91.8, whiteWin: 57, blackWin: 45, games: 112, photo: avatarSvg('NS', '#451a03') }
-          ]
-        },
-        {
-          id: 'team_4',
-          name: 'STARS & STRIPES',
-          tag: 'USA',
-          points: 855,
-          rankDelta: 2,
-          country: 'US',
-          logo: logoSvg('USA', '#ef4444', '#1e3a8a'),
-          players: [
-            { id: 'p_401', nick: 'Hikaru', realName: 'Hikaru Nakamura', country: 'US', elo: 2802, rating2: 1.30, accuracy: 95.8, whiteWin: 67, blackWin: 53, games: 145, photo: avatarSvg('HN', '#dc2626') },
-            { id: 'p_402', nick: 'Fabi', realName: 'Fabiano Caruana', country: 'US', elo: 2796, rating2: 1.28, accuracy: 95.5, whiteWin: 65, blackWin: 51, games: 140, photo: avatarSvg('FC', '#b91c1c') },
-            { id: 'p_403', nick: 'Wesley', realName: 'Wesley So', country: 'US', elo: 2751, rating2: 1.17, accuracy: 93.5, whiteWin: 60, blackWin: 47, games: 128, photo: avatarSvg('WS', '#991b1b') },
-            { id: 'p_404', nick: 'Levon', realName: 'Levon Aronian', country: 'US', elo: 2738, rating2: 1.15, accuracy: 93.0, whiteWin: 59, blackWin: 46, games: 124, photo: avatarSvg('LA', '#7f1d1d') },
-            { id: 'p_405', nick: 'Hans', realName: 'Hans Niemann', country: 'US', elo: 2733, rating2: 1.14, accuracy: 92.6, whiteWin: 58, blackWin: 45, games: 116, photo: avatarSvg('HN', '#450a0a') }
-          ]
-        }
+        { id: 'pl_3', nick: 'Arjun', realName: 'Arjun Erigaisi', title: 'GM', country: 'IN', points: 930, rankDelta: 2, elo: 2799, rating2: 1.29, accuracy: 95.6, whiteWin: 66, blackWin: 52, games: 141, wins: 92, draws: 33, losses: 16, club: 'Mumbai', photo: avatarSvg('AE', '#d97706'), trophies: [] },
+        { id: 'pl_4', nick: 'Fabi', realName: 'Fabiano Caruana', title: 'GM', country: 'US', points: 905, rankDelta: -1, elo: 2796, rating2: 1.28, accuracy: 95.5, whiteWin: 65, blackWin: 51, games: 140, wins: 89, draws: 35, losses: 16, club: 'St. Louis', photo: avatarSvg('FC', '#b91c1c'), trophies: [] },
+        { id: 'pl_5', nick: 'Gukesh', realName: 'Gukesh Dommaraju', title: 'GM', country: 'IN', points: 880, rankDelta: 0, elo: 2783, rating2: 1.27, accuracy: 95.3, whiteWin: 65, blackWin: 51, games: 138, wins: 87, draws: 34, losses: 17, club: 'Chennai', photo: avatarSvg('GD', '#b45309'), trophies: [] },
+        { id: 'pl_6', nick: 'Nodirbek', realName: 'Nodirbek Abdusattorov', title: 'GM', country: 'UZ', points: 850, rankDelta: 1, elo: 2777, rating2: 1.25, accuracy: 95.0, whiteWin: 64, blackWin: 50, games: 132, wins: 82, draws: 33, losses: 17, club: 'Tashkent', photo: avatarSvg('NA', '#0891b2'), trophies: [] },
+        { id: 'pl_7', nick: 'Nepo', realName: 'Ian Nepomniachtchi', title: 'GM', country: 'RU', points: 825, rankDelta: -1, elo: 2767, rating2: 1.24, accuracy: 94.8, whiteWin: 64, blackWin: 50, games: 135, wins: 81, draws: 36, losses: 18, club: 'Spirit', photo: avatarSvg('IN', '#059669'), trophies: [] },
+        { id: 'pl_8', nick: 'Alireza', realName: 'Alireza Firouzja', title: 'GM', country: 'FR', points: 795, rankDelta: 2, elo: 2763, rating2: 1.22, accuracy: 94.3, whiteWin: 63, blackWin: 49, games: 128, wins: 78, draws: 31, losses: 19, club: 'Chartres', photo: avatarSvg('AF', '#7c3aed'), trophies: [] },
+        { id: 'pl_9', nick: 'WeiYi', realName: 'Wei Yi', title: 'GM', country: 'CN', points: 760, rankDelta: 0, elo: 2762, rating2: 1.21, accuracy: 94.1, whiteWin: 62, blackWin: 48, games: 120, wins: 73, draws: 30, losses: 17, club: 'Jiangsu', photo: avatarSvg('WY', '#e11d48'), trophies: [] },
+        { id: 'pl_10', nick: 'Wesley', realName: 'Wesley So', title: 'GM', country: 'US', points: 730, rankDelta: -2, elo: 2751, rating2: 1.18, accuracy: 93.7, whiteWin: 60, blackWin: 47, games: 126, wins: 72, draws: 37, losses: 17, club: 'Minnesota', photo: avatarSvg('WS', '#991b1b'), trophies: [] },
+        { id: 'pl_11', nick: 'Pragg', realName: 'Rameshbabu Praggnanandhaa', title: 'GM', country: 'IN', points: 705, rankDelta: 1, elo: 2749, rating2: 1.19, accuracy: 93.9, whiteWin: 61, blackWin: 48, games: 130, wins: 75, draws: 35, losses: 20, club: 'Chennai', photo: avatarSvg('RP', '#92400e'), trophies: [] },
+        { id: 'pl_12', nick: 'Anish', realName: 'Anish Giri', title: 'GM', country: 'NL', points: 675, rankDelta: 0, elo: 2746, rating2: 1.16, accuracy: 93.5, whiteWin: 59, blackWin: 46, games: 134, wins: 71, draws: 45, losses: 18, club: 'Utrecht', photo: avatarSvg('AG', '#ea580c'), trophies: [] },
+        { id: 'pl_13', nick: 'Levon', realName: 'Levon Aronian', title: 'GM', country: 'US', points: 645, rankDelta: -1, elo: 2738, rating2: 1.15, accuracy: 93.2, whiteWin: 59, blackWin: 46, games: 124, wins: 69, draws: 35, losses: 20, club: 'St. Louis', photo: avatarSvg('LA', '#7f1d1d'), trophies: [] },
+        { id: 'pl_14', nick: 'Ding', realName: 'Ding Liren', title: 'GM', country: 'CN', points: 615, rankDelta: -1, elo: 2736, rating2: 1.14, accuracy: 93.0, whiteWin: 58, blackWin: 45, games: 112, wins: 61, draws: 33, losses: 18, club: 'Zhejiang', photo: avatarSvg('DL', '#be123c'), trophies: [] },
+        { id: 'pl_15', nick: 'Hans', realName: 'Hans Niemann', title: 'GM', country: 'US', points: 590, rankDelta: 3, elo: 2733, rating2: 1.14, accuracy: 92.8, whiteWin: 58, blackWin: 45, games: 118, wins: 66, draws: 29, losses: 23, club: 'Independent', photo: avatarSvg('HN', '#334155'), trophies: [] },
+        { id: 'pl_16', nick: 'Dubov', realName: 'Daniil Dubov', title: 'GM', country: 'RU', points: 560, rankDelta: 1, elo: 2708, rating2: 1.17, accuracy: 93.1, whiteWin: 61, blackWin: 48, games: 129, wins: 72, draws: 34, losses: 23, club: 'Moscow', photo: avatarSvg('DD', '#047857'), trophies: [] }
       ];
-
-      const extraTemplates = [
-        { name: 'TASHKENT WOLVES', tag: 'TW', pts: 790, c: 'UZ', col: '#06b6d4', p: ['Nodirbek', 'Javokhir', 'Shamsiddin', 'Jakhongir', 'Yakubboev'] },
-        { name: 'PARIS GAMBIT', tag: 'PG', pts: 745, c: 'FR', col: '#8b5cf6', p: ['Alireza', 'MVL', 'Bacrot', 'Lagarde', 'Moussard'] },
-        { name: 'DRAGON DYNASTY', tag: 'DD', pts: 710, c: 'CN', col: '#e11d48', p: ['Ding', 'WeiYi', 'YuYangyi', 'BuXiangzhi', 'WangHao'] },
-        { name: 'WARSAW KNIGHTS', tag: 'WK', pts: 675, c: 'PL', col: '#f43f5e', p: ['Duda', 'Wojtaszek', 'Bartel', 'Piorun', 'Gumularz'] },
-        { name: 'KYIV ROOKS', tag: 'KR', pts: 640, c: 'UA', col: '#eab308', p: ['Ivanchuk', 'Korobov', 'Volokitin', 'Eljanov', 'Shevchenko'] },
-        { name: 'ASTANA NOMADS', tag: 'AN', pts: 605, c: 'KZ', col: '#38bdf8', p: ['Kazhgaleyev', 'Suleymenov', 'Nogerbek', 'Makhnev', 'Ansat'] },
-        { name: 'BERLIN WALL', tag: 'BW', pts: 570, c: 'DE', col: '#64748b', p: ['Keymer', 'Bluebaum', 'Donchenko', 'Kollars', 'Svane'] },
-        { name: 'BAKU FLAMES', tag: 'BF', pts: 535, c: 'AZ', col: '#f97316', p: ['Mamedyarov', 'Radjabov', 'Abasov', 'Guseinov', 'Mammadov'] },
-        { name: 'AMSTERDAM BISHOPS', tag: 'AB', pts: 500, c: 'NL', col: '#fb923c', p: ['Anish', 'Jorden', 'Warmerdam', 'Bok', 'Lami'] },
-        { name: 'FURIA CHESS', tag: 'FUR', pts: 470, c: 'BR', col: '#22c55e', p: ['Supi', 'Fier', 'Krikor', 'Mekhitarian', 'Barbosa'] },
-        { name: 'YEREVAN LIONS', tag: 'YL', pts: 440, c: 'AM', col: '#a855f7', p: ['Sargissian', 'Martirosyan', 'Hovhannisyan', 'Melkumyan', 'Petrosian'] },
-        { name: 'RIGA MAGICIANS', tag: 'RM', pts: 410, c: 'LV', col: '#9f1239', p: ['Shirov', 'Kovalenko', 'Neiksans', 'Miezis', 'Kantans'] }
-      ];
-
-      extraTemplates.forEach((tpl, idx) => {
-        const tid = 'team_' + (idx + 5);
-        seedTeams.push({
-          id: tid,
-          name: tpl.name,
-          tag: tpl.tag,
-          points: tpl.pts,
-          rankDelta: (idx % 3) - 1,
-          country: tpl.c,
-          logo: logoSvg(tpl.tag, tpl.col, '#111827'),
-          players: tpl.p.map((nick, pIdx) => ({
-            id: `p_${idx + 5}0${pIdx + 1}`,
-            nick,
-            realName: `${nick} (${tpl.tag})`,
-            country: tpl.c,
-            elo: 2720 - idx * 8 - pIdx * 12,
-            rating2: Number((1.16 - idx * 0.012 - pIdx * 0.015).toFixed(2)),
-            accuracy: Number((93.5 - idx * 0.3 - pIdx * 0.4).toFixed(1)),
-            whiteWin: 58 - idx,
-            blackWin: 46 - idx,
-            games: 95 - idx * 2,
-            photo: avatarSvg(nick, tpl.col)
-          }))
-        });
-      });
 
       const sampleMatches = [
         {
@@ -468,54 +485,58 @@
           tournamentName: 'PGL Chess Major Singapore 2026',
           stage: '0:0',
           date: '2026-12-05',
-          teamAId: 'team_1',
-          teamBId: 'team_2',
+          playerAId: 'pl_1',
+          playerBId: 'pl_2',
           scoreA: 2.5,
           scoreB: 1.5,
-          boards: [
-            { board: 1, playerAId: 'p_101', playerBId: 'p_201', result: '1-0', moves: 44, accA: 97.1, accB: 93.4 },
-            { board: 2, playerAId: 'p_102', playerBId: 'p_202', result: '0.5-0.5', moves: 38, accA: 94.0, accB: 94.2 },
-            { board: 3, playerAId: 'p_103', playerBId: 'p_203', result: '0-1', moves: 51, accA: 89.5, accB: 95.1 },
-            { board: 4, playerAId: 'p_104', playerBId: 'p_204', result: '1-0', moves: 47, accA: 93.8, accB: 88.9 }
+          games: [
+            { gameNum: 1, result: '1-0', moves: 44, accA: 97.1, accB: 93.4 },
+            { gameNum: 2, result: '0.5-0.5', moves: 38, accA: 94.0, accB: 94.2 },
+            { gameNum: 3, result: '0-1', moves: 51, accA: 89.5, accB: 95.1 },
+            { gameNum: 4, result: '1-0', moves: 47, accA: 93.8, accB: 88.9 }
           ]
         }
       ];
 
-      const defaultSwiss = createEmptySwissBracket(seedTeams.slice(0, 16).map(t => t.id));
+      const defaultSwiss = createEmptySwissBracket(seedPlayers.slice(0, 16).map(p => p.id));
 
       return {
-        teams: seedTeams,
+        players: seedPlayers,
         matches: sampleMatches,
         tournaments: [
           {
             id: 'tour_1',
             name: 'PGL Chess Major Singapore 2026',
+            format: 'group_playoff', // 'group_playoff' | 'group_only' | 'playoff_only'
+            isWorldChamp: false,
+            year: '2026',
             dates: '30 ноя — 14 дек 2026',
             prize: '$1,250,000',
-            location: 'Сингапур • LAN',
-            banner: logoSvg('PGL', '#2563eb', '#0f172a'),
-            swiss: defaultSwiss
+            location: 'Сингапур • LAN 1v1',
+            trophyImage: trophyCupSvg('PGL', '#38bdf8', '#1d4ed8', false),
+            swiss: defaultSwiss,
+            playoff: createPlayoffBracket([])
           }
         ]
       };
     }
 
     // =========================================================================
-    // 3. SWISS BRACKET STRUCTURE (STEP-BY-STEP)
+    // 3. SWISS & PLAYOFF BRACKET STRUCTURES
     // =========================================================================
-    function createEmptySwissBracket(teamIds16 = []) {
+    function createEmptySwissBracket(playerIds16 = []) {
       const makeMatches = (prefix, count, seedPairs = []) => {
         const arr = [];
         for (let i = 0; i < count; i++) {
           const pair = seedPairs[i] || [null, null];
           arr.push({
             id: `${prefix}_${i}`,
-            teamAId: pair[0] || null,
-            teamBId: pair[1] || null,
+            playerAId: pair[0] || null,
+            playerBId: pair[1] || null,
             scoreA: 0,
             scoreB: 0,
             winnerId: null,
-            boards: []
+            games: []
           });
         }
         return arr;
@@ -523,7 +544,7 @@
 
       const r0Pairs = [];
       for (let i = 0; i < 8; i++) {
-        r0Pairs.push([teamIds16[i * 2] || null, teamIds16[i * 2 + 1] || null]);
+        r0Pairs.push([playerIds16[i * 2] || null, playerIds16[i * 2 + 1] || null]);
       }
 
       return {
@@ -545,12 +566,59 @@
       };
     }
 
+    // 8-player Playoff Bracket: QF (4 matches) -> SF (2 matches) -> Final (1 match) + Champion
+    function createPlayoffBracket(seededPlayers8 = []) {
+      const qf = [];
+      for (let i = 0; i < 4; i++) {
+        qf.push({
+          id: `qf_${i}`,
+          round: 'quarter',
+          roundLabel: 'Четвертьфинал',
+          playerAId: seededPlayers8[i * 2] || null,
+          playerBId: seededPlayers8[i * 2 + 1] || null,
+          scoreA: 0,
+          scoreB: 0,
+          winnerId: null,
+          games: []
+        });
+      }
+      const sf = [0, 1].map(i => ({
+        id: `sf_${i}`,
+        round: 'semi',
+        roundLabel: 'Полуфинал',
+        playerAId: null,
+        playerBId: null,
+        scoreA: 0,
+        scoreB: 0,
+        winnerId: null,
+        games: []
+      }));
+      const finalMatch = [{
+        id: 'final_0',
+        round: 'final',
+        roundLabel: 'Гранд-финал',
+        playerAId: null,
+        playerBId: null,
+        scoreA: 0,
+        scoreB: 0,
+        winnerId: null,
+        games: []
+      }];
+      return {
+        qf,
+        sf,
+        final: finalMatch,
+        championId: null,
+        trophyAwardedToId: null
+      };
+    }
+
     // =========================================================================
-    // 4. STATE MANAGEMENT & PERSISTENCE (LocalStorage)
+    // 4. STATE MANAGEMENT & AUTO-RATING ENGINE
     // =========================================================================
     let appData = null;
     let route = { page: 'ranking', id: null };
-    let expandedTeamIds = new Set(['team_1']);
+    let expandedPlayerIds = new Set(['pl_1']);
     let selectedTournamentId = null;
 
     function loadAppData() {
@@ -558,10 +626,18 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.teams)) {
+          if (parsed && Array.isArray(parsed.players)) {
             appData = parsed;
             if (!appData.matches) appData.matches = [];
             if (!appData.tournaments) appData.tournaments = [];
+            appData.players.forEach(p => {
+              if (!Array.isArray(p.trophies)) p.trophies = [];
+            });
+            appData.tournaments.forEach(t => {
+              if (!t.format) t.format = 'group_playoff';
+              if (!t.playoff) t.playoff = createPlayoffBracket([]);
+              if (!t.swiss) t.swiss = createEmptySwissBracket([]);
+            });
             return;
           }
         }
@@ -586,16 +662,106 @@
       }
     }
 
+    // Auto-calculate Rating 2.0, Accuracy, Games & Points from match/game results
+    function applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games = [], pointsReward = 15) {
+      const pA = getPlayerById(playerAId);
+      const pB = getPlayerById(playerBId);
+      if (!pA || !pB) return;
+
+      const gameCount = games.length || 1;
+      let aWins = 0, bWins = 0, draws = 0;
+      let sumAccA = 0, sumAccB = 0;
+
+      games.forEach(g => {
+        if (g.result === '1-0') aWins++;
+        else if (g.result === '0-1') bWins++;
+        else draws++;
+        sumAccA += Number(g.accA) || 93;
+        sumAccB += Number(g.accB) || 92;
+      });
+
+      const avgGameAccA = sumAccA / gameCount;
+      const avgGameAccB = sumAccB / gameCount;
+
+      pA.games = (Number(pA.games) || 0) + gameCount;
+      pB.games = (Number(pB.games) || 0) + gameCount;
+
+      pA.wins = (Number(pA.wins) || 0) + aWins;
+      pA.draws = (Number(pA.draws) || 0) + draws;
+      pA.losses = (Number(pA.losses) || 0) + bWins;
+
+      pB.wins = (Number(pB.wins) || 0) + bWins;
+      pB.draws = (Number(pB.draws) || 0) + draws;
+      pB.losses = (Number(pB.losses) || 0) + aWins;
+
+      pA.accuracy = Number((((Number(pA.accuracy) || 92) * 4 + avgGameAccA) / 5).toFixed(1));
+      pB.accuracy = Number((((Number(pB.accuracy) || 92) * 4 + avgGameAccB) / 5).toFixed(1));
+
+      const aMatchWon = Number(scoreA) > Number(scoreB);
+      const perfDeltaA = aMatchWon ? 0.03 : -0.02;
+      const perfDeltaB = !aMatchWon ? 0.03 : -0.02;
+
+      pA.rating2 = Number(Math.max(0.55, Math.min(1.65, (Number(pA.rating2) || 1.05) * 0.92 + (1.05 + perfDeltaA) * 0.08)).toFixed(2));
+      pB.rating2 = Number(Math.max(0.55, Math.min(1.65, (Number(pB.rating2) || 1.05) * 0.92 + (1.05 + perfDeltaB) * 0.08)).toFixed(2));
+
+      if (aMatchWon) {
+        pA.points = (Number(pA.points) || 0) + pointsReward;
+        pB.points = Math.max(0, (Number(pB.points) || 0) - Math.round(pointsReward * 0.4));
+        pA.elo = (Number(pA.elo) || 2500) + 4;
+        pB.elo = Math.max(1000, (Number(pB.elo) || 2500) - 4);
+      } else {
+        pB.points = (Number(pB.points) || 0) + pointsReward;
+        pA.points = Math.max(0, (Number(pA.points) || 0) - Math.round(pointsReward * 0.4));
+        pB.elo = (Number(pB.elo) || 2500) + 4;
+        pA.elo = Math.max(1000, (Number(pA.elo) || 2500) - 4);
+      }
+    }
+
+    // Award tournament trophy to champion (with gold star if World Championship!)
+    function awardTournamentTrophy(tour, championId) {
+      if (!tour || !championId) return;
+      const champ = getPlayerById(championId);
+      if (!champ) return;
+      if (!Array.isArray(champ.trophies)) champ.trophies = [];
+
+      // Prevent duplicate trophy for same tournament
+      if (champ.trophies.some(tr => tr.tournamentId === tour.id)) return;
+
+      const isWorld = Boolean(tour.isWorldChamp);
+      const trophyIcon = tour.trophyImage || trophyCupSvg(tour.name.slice(0, 3), isWorld ? '#facc15' : '#38bdf8', isWorld ? '#b45309' : '#1d4ed8', isWorld);
+
+      champ.trophies.push({
+        id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tournamentId: tour.id,
+        name: tour.name,
+        year: tour.year || new Date().getFullYear().toString(),
+        isWorldChamp: isWorld,
+        icon: trophyIcon
+      });
+
+      // Bonus rating & points for winning tournament (extra boost for World Championship)
+      const bonusPts = isWorld ? 120 : 45;
+      champ.points = (Number(champ.points) || 0) + bonusPts;
+      champ.rating2 = Number(Math.min(1.65, (Number(champ.rating2) || 1.1) + (isWorld ? 0.06 : 0.02)).toFixed(2));
+      tour.playoff.trophyAwardedToId = championId;
+
+      showToast(
+        isWorld
+          ? `🏆 ${champ.nick} выиграл ЧЕМПИОНАТ МИРА «${tour.name}» и получил трофей со звёздочкой!`
+          : `🏆 ${champ.nick} выиграл турнир «${tour.name}» и получил трофей в профиль!`
+      );
+    }
+
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.borderColor = isError ? '#ef4444' : '#4c8bf5';
       t.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3800);
     }
 
-    function handleImageFileUpload(fileInput, targetInputId, previewImgId, maxDim = 240) {
+    function handleImageFileUpload(fileInput, targetInputId, previewImgId, maxDim = 260) {
       const file = fileInput.files && fileInput.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -618,7 +784,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/webp', 0.82);
+          const dataUrl = canvas.toDataURL('image/webp', 0.85);
           const textInput = document.getElementById(targetInputId);
           if (textInput) textInput.value = dataUrl;
           const prev = document.getElementById(previewImgId);
@@ -637,32 +803,14 @@
     }
 
     // =========================================================================
-    // 5. LOOKUP & SORT HELPERS
+    // 5. LOOKUP & ESCAPE HELPERS
     // =========================================================================
-    function getSortedTeams() {
-      return [...appData.teams].sort((a, b) => (b.points || 0) - (a.points || 0));
+    function getSortedPlayers() {
+      return [...appData.players].sort((a, b) => (b.points || 0) - (a.points || 0));
     }
 
-    function getTeamById(id) {
-      return appData.teams.find(t => t.id === id) || null;
-    }
-
-    function getPlayerById(playerId) {
-      for (const team of appData.teams) {
-        const p = (team.players || []).find(pl => pl.id === playerId);
-        if (p) return { player: p, team };
-      }
-      return null;
-    }
-
-    function getAllPlayers() {
-      const list = [];
-      getSortedTeams().forEach((team, teamRankIdx) => {
-        (team.players || []).forEach(p => {
-          list.push({ ...p, teamId: team.id, teamName: team.name, teamTag: team.tag, teamLogo: team.logo, teamRank: teamRankIdx + 1 });
-        });
-      });
-      return list;
+    function getPlayerById(id) {
+      return appData.players.find(p => p.id === id) || null;
     }
 
     function escHtml(str) {
@@ -682,7 +830,8 @@
         btn.classList.remove('border-[#4c8bf5]', 'text-white');
         btn.classList.add('border-transparent', 'text-[#b8c0c8]');
       });
-      const activeBtn = document.getElementById(`nav-${page === 'team' ? 'ranking' : page === 'player' ? 'players' : page}`);
+      const activeKey = page === 'player' ? 'ranking' : page;
+      const activeBtn = document.getElementById(`nav-${activeKey}`);
       if (activeBtn) {
         activeBtn.classList.add('border-[#4c8bf5]', 'text-white');
         activeBtn.classList.remove('border-transparent', 'text-[#b8c0c8]');
@@ -694,115 +843,125 @@
     function render() {
       const root = document.getElementById('app-content');
       if (route.page === 'ranking') root.innerHTML = renderRankingPage();
-      else if (route.page === 'team') root.innerHTML = renderTeamProfilePage(route.id);
-      else if (route.page === 'players') root.innerHTML = renderPlayersLeaderboardPage();
       else if (route.page === 'player') root.innerHTML = renderPlayerProfilePage(route.id);
+      else if (route.page === 'stats') root.innerHTML = renderStatsLeaderboardPage();
       else if (route.page === 'tournaments') root.innerHTML = renderTournamentsPage();
       else if (route.page === 'matches') root.innerHTML = renderMatchesPage();
     }
 
     // =========================================================================
-    // 7. PAGE: WORLD TEAM RANKING (HLTV STYLE)
+    // 7. PAGE: WORLD PLAYER RANKING
     // =========================================================================
-    function toggleTeamExpand(teamId) {
-      if (expandedTeamIds.has(teamId)) expandedTeamIds.delete(teamId);
-      else expandedTeamIds.add(teamId);
+    function togglePlayerExpand(playerId) {
+      if (expandedPlayerIds.has(playerId)) expandedPlayerIds.delete(playerId);
+      else expandedPlayerIds.add(playerId);
       render();
     }
 
     function renderRankingPage() {
-      const teams = getSortedTeams();
+      const players = getSortedPlayers();
       const todayStr = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
       return `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-              Мировой рейтинг команд по шахматам на ${todayStr}
+              Мировой рейтинг шахматистов на ${todayStr}
             </h1>
-            <p class="text-xs text-[#929a9e] mt-0.5">Нажмите на строку команды, чтобы раскрыть состав из 5 игроков, или отредактируйте команду и игроков</p>
+            <p class="text-xs text-[#929a9e] mt-0.5">Рейтинг, точность и очки пересчитываются автоматически после каждого матча</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="openTeamModal()" class="hltv-btn hltv-btn-primary">+ Добавить команду</button>
+            <button onclick="openPlayerModal()" class="hltv-btn hltv-btn-primary">+ Добавить игрока</button>
           </div>
         </div>
 
         <div class="space-y-2.5">
-          ${teams.length === 0 ? `
+          ${players.length === 0 ? `
             <div class="hltv-card p-8 text-center text-[#929a9e]">
-              Пока нет команд в рейтинге. Нажмите «+ Добавить команду».
+              Пока нет игроков в рейтинге. Нажмите «+ Добавить игрока».
             </div>
-          ` : teams.map((team, idx) => {
+          ` : players.map((p, idx) => {
             const rank = idx + 1;
-            const isExpanded = expandedTeamIds.has(team.id);
-            const deltaHtml = team.rankDelta > 0
-              ? `<span class="text-emerald-400 font-bold text-xs">▲ ${team.rankDelta}</span>`
-              : team.rankDelta < 0
-              ? `<span class="text-rose-400 font-bold text-xs">▼ ${Math.abs(team.rankDelta)}</span>`
+            const isExpanded = expandedPlayerIds.has(p.id);
+            const deltaHtml = p.rankDelta > 0
+              ? `<span class="text-emerald-400 font-bold text-xs">▲ ${p.rankDelta}</span>`
+              : p.rankDelta < 0
+              ? `<span class="text-rose-400 font-bold text-xs">▼ ${Math.abs(p.rankDelta)}</span>`
               : `<span class="text-[#78828c] font-bold text-xs">-</span>`;
+
+            const worldCount = (p.trophies || []).filter(t => t.isWorldChamp).length;
 
             return `
               <div class="hltv-card overflow-hidden">
-                <div onclick="toggleTeamExpand('${team.id}')" class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-[#2c333b] select-none">
+                <div onclick="togglePlayerExpand('${p.id}')" class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer hover:bg-[#2c333b] select-none">
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="text-base font-extrabold text-[#b8c0c8] w-8 shrink-0">#${rank}</span>
-                    <img src="${escHtml(team.logo)}" alt="${escHtml(team.tag)}" class="w-8 h-8 object-contain rounded bg-[#1b2025] p-0.5 border border-[#38414a] shrink-0" />
-                    <div class="flex items-baseline gap-2 flex-wrap min-w-0">
-                      <span class="font-bold text-[15px] text-white truncate">${escHtml(team.name)}</span>
-                      <span class="text-xs text-[#929a9e]">(${team.points} ChessTV points)</span>
+                    <img src="${escHtml(p.photo)}" alt="${escHtml(p.nick)}" class="w-8 h-8 object-cover object-top rounded bg-[#1b2025] border border-[#38414a] shrink-0" />
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                      <span class="text-sm leading-none">${getFlag(p.country)}</span>
+                      ${p.title && p.title !== 'NONE' ? `<span class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded">${escHtml(p.title)}</span>` : ''}
+                      <span class="font-bold text-[15px] text-white truncate">${escHtml(p.nick)}</span>
+                      <span class="text-xs text-[#929a9e]">(${p.points} ChessTV points)</span>
+                      ${worldCount > 0 ? `<span class="text-[10px] font-extrabold bg-yellow-400/20 text-yellow-300 border border-yellow-400/50 px-1.5 py-0.2 rounded">★ Чемпион мира x${worldCount}</span>` : ''}
                     </div>
                   </div>
 
                   <div class="flex items-center gap-3 shrink-0">
-                    ${!isExpanded ? `
-                      <div class="hidden md:flex items-center gap-1.5 mr-2">
-                        ${(team.players || []).slice(0, 5).map(p => `
-                          <span class="text-[11px] bg-[#1e2328] border border-[#363e47] px-2 py-0.5 rounded text-[#cbd5e1]">
-                            ${getFlag(p.country)} ${escHtml(p.nick)}
-                          </span>
-                        `).join('')}
-                      </div>
-                    ` : ''}
+                    <div class="hidden sm:flex items-center gap-2 mr-1 text-xs">
+                      <span class="bg-[#1e2328] border border-[#363e47] px-2 py-0.5 rounded text-amber-300 font-bold">ELO ${p.elo || 2500}</span>
+                      <span class="bg-[#1e2328] border border-[#363e47] px-2 py-0.5 rounded text-emerald-400 font-bold">R2.0 ${Number(p.rating2 || 1).toFixed(2)}</span>
+                    </div>
                     <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                      <button onclick="openTeamModal('${team.id}')" class="hltv-btn !py-1 !px-2 text-[11px]" title="Редактировать команду и состав">✎ Ред.</button>
-                      <button onclick="deleteTeam('${team.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить команду">🗑</button>
+                      <button onclick="openPlayerModal('${p.id}')" class="hltv-btn !py-1 !px-2 text-[11px]" title="Редактировать игрока">✎ Ред.</button>
+                      <button onclick="deletePlayer('${p.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить игрока">🗑</button>
                     </div>
                     <div class="w-6 text-right">${deltaHtml}</div>
                   </div>
                 </div>
 
                 ${isExpanded ? `
-                  <div class="px-3.5 pb-3 pt-1 bg-[#22272d] border-t border-[#323a43]">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 mt-2">
-                      ${(team.players || []).map(p => `
-                        <div class="player-tile flex flex-col relative group">
-                          <button onclick="openPlayerModal('${team.id}', '${p.id}')" title="Редактировать игрока ${escHtml(p.nick)}"
-                            class="absolute top-1.5 right-1.5 z-10 bg-[#181c20]/90 hover:bg-[#4c8bf5] text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold opacity-85 hover:opacity-100 transition">
-                            ✎
-                          </button>
+                  <div class="px-3.5 pb-3 pt-2 bg-[#22272d] border-t border-[#323a43]">
+                    <div class="flex flex-col sm:flex-row items-center gap-4 mt-1">
+                      <div onclick="navigate('player', '${p.id}')" class="w-28 h-28 rounded overflow-hidden bg-[#1a1f24] border border-[#3f4852] shrink-0 cursor-pointer">
+                        <img src="${escHtml(p.photo)}" class="w-full h-full object-cover object-top" />
+                      </div>
 
-                          <div onclick="navigate('player', '${p.id}')" class="cursor-pointer flex-1 flex flex-col">
-                            <div class="aspect-[4/4.2] w-full bg-[#1b2025] overflow-hidden relative">
-                              <img src="${escHtml(p.photo)}" alt="${escHtml(p.nick)}" class="w-full h-full object-cover object-top" />
-                              <div class="absolute bottom-1 left-1 bg-black/70 px-1.5 py-0.5 rounded text-[10px] font-bold text-amber-300">
-                                ELO ${p.elo || 2500}
-                              </div>
-                            </div>
-                            <div class="py-2 px-2 bg-[#1c2126] border-t border-[#323a42] flex items-center justify-center gap-1.5">
-                              <span class="text-sm leading-none">${getFlag(p.country)}</span>
-                              <span class="text-xs font-bold text-[#e6edf3] truncate">${escHtml(p.nick)}</span>
-                            </div>
+                      <div class="flex-1 w-full">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                          <div>
+                            <span class="text-base font-extrabold text-white">${escHtml(p.realName || p.nick)}</span>
+                            ${p.club ? `<span class="text-xs text-[#929a9e] ml-2">• Клуб: <span class="text-[#cbd5e1] font-semibold">${escHtml(p.club)}</span></span>` : ''}
+                          </div>
+                          <span class="text-xs text-[#929a9e]">Партий: <strong class="text-white">${p.games || 0}</strong> • Трофеев: <strong class="text-amber-300">${(p.trophies || []).length}</strong></span>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          <div class="bg-[#1b2025] border border-[#323a42] px-3 py-2 rounded">
+                            <div class="text-[10px] text-[#929a9e] uppercase">FIDE ELO</div>
+                            <div class="text-sm font-extrabold text-amber-300">${p.elo || 2500}</div>
+                          </div>
+                          <div class="bg-[#1b2025] border border-[#323a42] px-3 py-2 rounded">
+                            <div class="text-[10px] text-[#929a9e] uppercase">Rating 2.0</div>
+                            <div class="text-sm font-extrabold text-emerald-400">${Number(p.rating2 || 1).toFixed(2)}</div>
+                          </div>
+                          <div class="bg-[#1b2025] border border-[#323a42] px-3 py-2 rounded">
+                            <div class="text-[10px] text-[#929a9e] uppercase">Точность ходов</div>
+                            <div class="text-sm font-extrabold text-white">${p.accuracy || 90}%</div>
+                          </div>
+                          <div class="bg-[#1b2025] border border-[#323a42] px-3 py-2 rounded">
+                            <div class="text-[10px] text-[#929a9e] uppercase">Белые / Чёрные</div>
+                            <div class="text-sm font-extrabold text-sky-400">${p.whiteWin || 55}% <span class="text-[#64748b]">/</span> <span class="text-indigo-300">${p.blackWin || 45}%</span></div>
                           </div>
                         </div>
-                      `).join('')}
+                      </div>
                     </div>
 
                     <div class="grid grid-cols-2 border-t border-[#343d46] mt-3 pt-2.5 text-center text-xs font-bold">
-                      <button onclick="navigate('team', '${team.id}')" class="text-[#b8c0c8] hover:text-white border-r border-[#343d46] py-0.5 transition">
-                        Профиль команды ChessTV
+                      <button onclick="navigate('player', '${p.id}')" class="text-[#b8c0c8] hover:text-white border-r border-[#343d46] py-0.5 transition">
+                        Профиль, трофеи и матчи 1v1
                       </button>
-                      <button onclick="openTeamModal('${team.id}')" class="text-[#b8c0c8] hover:text-white py-0.5 transition">
-                        Редактировать состав и очки
+                      <button onclick="openPlayerModal('${p.id}')" class="text-[#b8c0c8] hover:text-white py-0.5 transition">
+                        Редактировать профиль и трофеи
                       </button>
                     </div>
                   </div>
@@ -815,104 +974,145 @@
     }
 
     // =========================================================================
-    // 8. PAGE: TEAM PROFILE
+    // 8. PAGE: PLAYER PROFILE + BOTTOM TROPHY LINE (WITH WORLD CHAMP STAR)
     // =========================================================================
-    function renderTeamProfilePage(teamId) {
-      const team = getTeamById(teamId);
-      if (!team) {
-        return `<div class="hltv-card p-6 text-center">Команда не найдена. <button onclick="navigate('ranking')" class="hltv-btn ml-2">Назад к рейтингу</button></div>`;
+    function renderPlayerProfilePage(playerId) {
+      const p = getPlayerById(playerId);
+      if (!p) {
+        return `<div class="hltv-card p-6 text-center">Игрок не найден. <button onclick="navigate('ranking')" class="hltv-btn ml-2">Назад к рейтингу</button></div>`;
       }
-      const rank = getSortedTeams().findIndex(t => t.id === team.id) + 1;
-      const teamMatches = appData.matches.filter(m => m.teamAId === team.id || m.teamBId === team.id).reverse();
-      const avgElo = team.players?.length
-        ? Math.round(team.players.reduce((s, p) => s + (Number(p.elo) || 0), 0) / team.players.length)
-        : 0;
+      const rank = getSortedPlayers().findIndex(pl => pl.id === p.id) + 1;
+      const playerMatches = appData.matches.filter(m => m.playerAId === p.id || m.playerBId === p.id).reverse();
+      const trophies = p.trophies || [];
+      const worldTitlesCount = trophies.filter(t => t.isWorldChamp).length;
 
       return `
         <div class="mb-3">
-          <button onclick="navigate('ranking')" class="text-xs text-[#929a9e] hover:text-white">← Назад к мировому рейтингу</button>
+          <button onclick="navigate('ranking')" class="text-xs text-[#929a9e] hover:text-white">← Назад к мировому рейтингу игроков</button>
         </div>
 
-        <div class="hltv-card p-4 sm:p-5 mb-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <img src="${escHtml(team.logo)}" class="w-16 h-16 sm:w-20 sm:h-20 object-contain bg-[#1b2025] p-1.5 rounded border border-[#3b444e]" />
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-lg">${getFlag(team.country)}</span>
-                  <h1 class="text-xl sm:text-2xl font-extrabold text-white">${escHtml(team.name)}</h1>
-                  <span class="text-xs bg-[#1c2126] border border-[#38414a] px-2 py-0.5 rounded font-bold text-[#929a9e]">${escHtml(team.tag)}</span>
+        <div class="hltv-card overflow-hidden mb-4">
+          <div class="p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+              <div class="flex items-center gap-4">
+                <img src="${escHtml(p.photo)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded object-cover object-top bg-[#1a1f24] border border-[#424c57]" />
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xl">${getFlag(p.country)}</span>
+                    ${p.title && p.title !== 'NONE' ? `<span class="text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded">${escHtml(p.title)}</span>` : ''}
+                    <h1 class="text-2xl font-extrabold text-white">${escHtml(p.nick)}</h1>
+                  </div>
+                  <div class="text-xs text-[#929a9e] mt-1">${escHtml(p.realName || 'Профессиональный шахматист')} ${p.club ? `• ${escHtml(p.club)}` : ''}</div>
+                  <div class="flex flex-wrap items-center gap-4 mt-2.5 text-xs text-[#b8c0c8]">
+                    <div>Мировой ранг: <span class="font-extrabold text-white">#${rank}</span></div>
+                    <div>Очки рейтинга: <span class="font-extrabold text-[#4c8bf5]">${p.points} pts</span></div>
+                    <div>Партий: <span class="font-extrabold text-white">${p.games || 0}</span></div>
+                    ${worldTitlesCount > 0 ? `<div class="text-yellow-300 font-extrabold">★ Чемпион мира (${worldTitlesCount})</div>` : ''}
+                  </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-4 mt-2 text-xs text-[#b8c0c8]">
-                  <div>Мировой ранг: <span class="font-extrabold text-white">#${rank}</span></div>
-                  <div>Очки рейтинга: <span class="font-extrabold text-[#4c8bf5]">${team.points} pts</span></div>
-                  <div>Средний ELO: <span class="font-extrabold text-amber-300">${avgElo}</span></div>
-                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="openPlayerModal('${p.id}')" class="hltv-btn hltv-btn-primary">✎ Редактировать игрока</button>
+                <button onclick="deletePlayer('${p.id}', true)" class="hltv-btn hltv-btn-danger">🗑 Удалить</button>
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button onclick="openTeamModal('${team.id}')" class="hltv-btn hltv-btn-primary">✎ Редактировать команду</button>
-              <button onclick="deleteTeam('${team.id}')" class="hltv-btn hltv-btn-danger">🗑 Удалить</button>
+            <!-- Key Chess Metrics -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-5 pt-4 border-t border-[#363e47]">
+              <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+                <div class="text-[11px] text-[#929a9e] uppercase">Rating 2.0</div>
+                <div class="text-xl font-extrabold text-emerald-400 mt-0.5">${Number(p.rating2 || 1).toFixed(2)}</div>
+              </div>
+              <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+                <div class="text-[11px] text-[#929a9e] uppercase">FIDE ELO</div>
+                <div class="text-xl font-extrabold text-amber-300 mt-0.5">${p.elo || 2500}</div>
+              </div>
+              <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+                <div class="text-[11px] text-[#929a9e] uppercase">Точность (CAPS)</div>
+                <div class="text-xl font-extrabold text-white mt-0.5">${p.accuracy || 90}%</div>
+              </div>
+              <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+                <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Белыми</div>
+                <div class="text-xl font-extrabold text-sky-400 mt-0.5">${p.whiteWin || 55}%</div>
+              </div>
+              <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
+                <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Чёрными</div>
+                <div class="text-xl font-extrabold text-indigo-300 mt-0.5">${p.blackWin || 45}%</div>
+              </div>
             </div>
           </div>
 
-          <div class="mt-5 pt-4 border-t border-[#363e47]">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-[#929a9e]">Активный состав (${(team.players || []).length} игроков)</h2>
-              <button onclick="openPlayerModal('${team.id}', null)" class="hltv-btn !py-1 !px-2.5 text-xs">+ Добавить игрока</button>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-              ${(team.players || []).map(p => `
-                <div class="player-tile flex flex-col relative">
-                  <div class="absolute top-1.5 right-1.5 z-10 flex gap-1">
-                    <button onclick="openPlayerModal('${team.id}', '${p.id}')" class="bg-[#181c20]/90 hover:bg-[#4c8bf5] text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold" title="Редактировать">✎</button>
-                    <button onclick="deletePlayer('${team.id}', '${p.id}')" class="bg-[#181c20]/90 hover:bg-rose-600 text-white border border-[#454f59] rounded px-1.5 py-0.5 text-[10px] font-bold" title="Удалить игрока">✕</button>
-                  </div>
-
-                  <div onclick="navigate('player', '${p.id}')" class="cursor-pointer">
-                    <div class="aspect-square bg-[#1a1f24] overflow-hidden">
-                      <img src="${escHtml(p.photo)}" class="w-full h-full object-cover object-top" />
-                    </div>
-                    <div class="p-2 bg-[#1c2126] border-t border-[#323a42]">
-                      <div class="flex items-center justify-center gap-1.5">
-                        <span>${getFlag(p.country)}</span>
-                        <span class="font-bold text-xs text-white truncate">${escHtml(p.nick)}</span>
-                      </div>
-                      <div class="text-center text-[11px] text-[#929a9e] mt-1">
-                        ELO <span class="text-amber-300 font-semibold">${p.elo}</span> • R2.0 <span class="text-emerald-400 font-semibold">${p.rating2}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+          <!-- BOTTOM TROPHY LINE (LIKE IMAGE 3 + YELLOW STAR FOR WORLD CHAMPIONSHIP) -->
+          <div class="bg-[#1a1e23] px-3.5 py-1.5 border-t border-[#323a43] flex items-center justify-between text-[11px]">
+            <span class="font-bold uppercase tracking-wider text-[#929a9e]">Трофеи и достижения игрока (${trophies.length})</span>
+            <span class="text-[#7c8691]">Нажмите на трофей для подробностей • ★ — Чемпионат мира</span>
+          </div>
+          <div class="trophy-strip">
+            ${trophies.length === 0 ? `
+              <div class="px-4 py-4 text-xs text-[#7c8691]">Пока нет выигранных турнирных трофеев. Выиграйте турнир в разделе «Турниры» или добавьте трофей в редакторе игрока.</div>
+            ` : trophies.map(tr => `
+              <div onclick="showTrophyInfo('${p.id}', '${tr.id}')"
+                   class="trophy-item"
+                   title="${escHtml(tr.name)} (${escHtml(tr.year)})${tr.isWorldChamp ? ' — ЧЕМПИОНАТ МИРА' : ''}">
+                <img src="${escHtml(tr.icon)}" alt="${escHtml(tr.name)}" />
+                ${tr.isWorldChamp ? `<span class="world-champ-star" title="Чемпионат мира">★</span>` : ''}
+                <span class="trophy-year-badge">${escHtml(tr.year ? "'" + String(tr.year).slice(-2) : '')}</span>
+              </div>
+            `).join('')}
           </div>
         </div>
 
+        <!-- Recent 1v1 Matches -->
         <div class="hltv-card p-4">
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-bold text-white">Последние матчи команды</h2>
-            <button onclick="openAddStandaloneMatchModal('${team.id}')" class="hltv-btn !py-1">+ Добавить матч</button>
+            <h2 class="text-sm font-bold text-white">Последние матчи игрока 1 на 1</h2>
+            <button onclick="openAddStandaloneMatchModal('${p.id}')" class="hltv-btn !py-1">+ Добавить матч</button>
           </div>
-          ${renderMatchesTable(teamMatches)}
+          ${renderMatchesTable(playerMatches)}
         </div>
       `;
     }
 
+    function showTrophyInfo(playerId, trophyId) {
+      const p = getPlayerById(playerId);
+      const tr = p?.trophies?.find(t => t.id === trophyId);
+      if (!p || !tr) return;
+
+      const body = `
+        <div class="flex items-center gap-4 bg-[#1e2328] p-4 rounded border border-[#363e47]">
+          <div class="relative w-16 h-16 flex items-center justify-center bg-[#14181c] rounded border border-[#3f4852] shrink-0">
+            <img src="${escHtml(tr.icon)}" class="w-12 h-12 object-contain" />
+            ${tr.isWorldChamp ? `<span class="world-champ-star">★</span>` : ''}
+          </div>
+          <div>
+            <div class="text-base font-extrabold text-white">${escHtml(tr.name)}</div>
+            <div class="text-xs text-[#929a9e] mt-1">Победитель: <strong class="text-white">${escHtml(p.nick)}</strong> • Год: <strong class="text-white">${escHtml(tr.year || '2026')}</strong></div>
+            <div class="mt-2">
+              ${tr.isWorldChamp
+                ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold bg-yellow-400/20 text-yellow-300 border border-yellow-400/50 px-2.5 py-0.5 rounded">★ Статус: Чемпионат мира</span>`
+                : `<span class="inline-flex items-center gap-1 text-xs font-semibold bg-[#283038] text-[#cbd5e1] border border-[#3f4852] px-2.5 py-0.5 rounded">Турнирный трофей</span>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('Информация о трофее', body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
+    }
+
     // =========================================================================
-    // 9. PAGE: PLAYERS LEADERBOARD & INDIVIDUAL PLAYER PROFILE
+    // 9. PAGE: STATS LEADERBOARD
     // =========================================================================
-    function renderPlayersLeaderboardPage() {
-      const players = getAllPlayers().sort((a, b) => (b.rating2 || 0) - (a.rating2 || 0));
+    function renderStatsLeaderboardPage() {
+      const players = [...appData.players].sort((a, b) => (b.rating2 || 0) - (a.rating2 || 0));
 
       return `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h1 class="text-xl font-extrabold text-white">Статистика лучших шахматистов (Rating 2.0)</h1>
-            <p class="text-xs text-[#929a9e]">Кликните по игроку для просмотра профиля или нажмите ✎ для редактирования характеристик и фото</p>
+            <p class="text-xs text-[#929a9e]">Автоматически обновляемые показатели Rating 2.0, точности ходов, FIDE ELO и очков</p>
           </div>
+          <button onclick="openPlayerModal()" class="hltv-btn hltv-btn-primary">+ Добавить игрока</button>
         </div>
 
         <div class="hltv-card overflow-x-auto">
@@ -921,10 +1121,11 @@
               <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e] uppercase text-[11px]">
                 <th class="py-2.5 px-3">#</th>
                 <th class="py-2.5 px-3">Игрок</th>
-                <th class="py-2.5 px-3">Команда</th>
+                <th class="py-2.5 px-3 text-right">Очки</th>
                 <th class="py-2.5 px-3 text-right">Партии</th>
                 <th class="py-2.5 px-3 text-right">FIDE ELO</th>
                 <th class="py-2.5 px-3 text-right">Точность</th>
+                <th class="py-2.5 px-3 text-right">Белые / Чёрные</th>
                 <th class="py-2.5 px-3 text-right">Rating 2.0</th>
                 <th class="py-2.5 px-3 text-right">Действия</th>
               </tr>
@@ -939,23 +1140,19 @@
                       <div onclick="navigate('player', '${p.id}')" class="flex items-center gap-2.5 cursor-pointer">
                         <img src="${escHtml(p.photo)}" class="w-7 h-7 rounded object-cover object-top bg-[#1a1f24] border border-[#3e4752]" />
                         <div>
-                          <div class="font-bold text-white hover:text-[#4c8bf5]">${getFlag(p.country)} ${escHtml(p.nick)}</div>
+                          <div class="font-bold text-white hover:text-[#4c8bf5]">${getFlag(p.country)} ${p.title && p.title !== 'NONE' ? `<span class="text-amber-300">${escHtml(p.title)}</span> ` : ''}${escHtml(p.nick)}</div>
                           <div class="text-[11px] text-[#929a9e]">${escHtml(p.realName || '')}</div>
                         </div>
                       </div>
                     </td>
-                    <td class="py-2 px-3">
-                      <div onclick="navigate('team', '${p.teamId}')" class="inline-flex items-center gap-1.5 cursor-pointer hover:text-white text-[#cbd5e1]">
-                        <img src="${escHtml(p.teamLogo)}" class="w-4 h-4 object-contain" />
-                        <span>${escHtml(p.teamName)}</span>
-                      </div>
-                    </td>
+                    <td class="py-2 px-3 text-right font-bold text-[#4c8bf5]">${p.points || 0}</td>
                     <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.games || 0}</td>
                     <td class="py-2 px-3 text-right font-bold text-amber-300">${p.elo || 2500}</td>
                     <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.accuracy || 90}%</td>
+                    <td class="py-2 px-3 text-right text-[#cbd5e1]">${p.whiteWin || 55}% / ${p.blackWin || 45}%</td>
                     <td class="py-2 px-3 text-right font-extrabold ${rClass}">${Number(p.rating2 || 1).toFixed(2)}</td>
                     <td class="py-2 px-3 text-right">
-                      <button onclick="openPlayerModal('${p.teamId}', '${p.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">✎ Ред.</button>
+                      <button onclick="openPlayerModal('${p.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">✎ Ред.</button>
                     </td>
                   </tr>
                 `;
@@ -966,133 +1163,21 @@
       `;
     }
 
-    function renderPlayerProfilePage(playerId) {
-      const found = getPlayerById(playerId);
-      if (!found) {
-        return `<div class="hltv-card p-6 text-center">Игрок не найден. <button onclick="navigate('players')" class="hltv-btn ml-2">К списку игроков</button></div>`;
-      }
-      const { player: p, team } = found;
-
-      const boardGames = [];
-      appData.matches.forEach(m => {
-        (m.boards || []).forEach(b => {
-          if (b.playerAId === p.id || b.playerBId === p.id) {
-            const isA = b.playerAId === p.id;
-            const oppId = isA ? b.playerBId : b.playerAId;
-            const oppObj = getPlayerById(oppId);
-            boardGames.push({
-              matchId: m.id,
-              tournamentName: m.tournamentName,
-              date: m.date,
-              board: b.board,
-              oppNick: oppObj ? oppObj.player.nick : 'Неизвестно',
-              oppTeam: oppObj ? oppObj.team.tag : '',
-              result: b.result,
-              isA,
-              acc: isA ? b.accA : b.accB,
-              moves: b.moves
-            });
-          }
-        });
-      });
-
-      return `
-        <div class="mb-3">
-          <button onclick="navigate('players')" class="text-xs text-[#929a9e] hover:text-white">← Назад к статистике игроков</button>
-        </div>
-
-        <div class="hltv-card p-4 sm:p-5 mb-4">
-          <div class="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
-            <div class="flex items-center gap-4">
-              <img src="${escHtml(p.photo)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded object-cover object-top bg-[#1a1f24] border border-[#424c57]" />
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xl">${getFlag(p.country)}</span>
-                  <h1 class="text-2xl font-extrabold text-white">${escHtml(p.nick)}</h1>
-                </div>
-                <div class="text-xs text-[#929a9e] mt-0.5">${escHtml(p.realName || 'Профессиональный шахматист')}</div>
-                <div onclick="navigate('team', '${team.id}')" class="inline-flex items-center gap-2 mt-2.5 bg-[#1c2126] hover:bg-[#2c333b] border border-[#38414a] px-2.5 py-1 rounded cursor-pointer">
-                  <img src="${escHtml(team.logo)}" class="w-4 h-4 object-contain" />
-                  <span class="text-xs font-bold text-white">${escHtml(team.name)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button onclick="openPlayerModal('${team.id}', '${p.id}')" class="hltv-btn hltv-btn-primary">✎ Редактировать игрока</button>
-              <button onclick="deletePlayer('${team.id}', '${p.id}', true)" class="hltv-btn hltv-btn-danger">🗑 Удалить</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-5 pt-4 border-t border-[#363e47]">
-            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
-              <div class="text-[11px] text-[#929a9e] uppercase">Rating 2.0</div>
-              <div class="text-xl font-extrabold text-emerald-400 mt-0.5">${Number(p.rating2 || 1).toFixed(2)}</div>
-            </div>
-            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
-              <div class="text-[11px] text-[#929a9e] uppercase">FIDE ELO</div>
-              <div class="text-xl font-extrabold text-amber-300 mt-0.5">${p.elo || 2500}</div>
-            </div>
-            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
-              <div class="text-[11px] text-[#929a9e] uppercase">Точность (CAPS)</div>
-              <div class="text-xl font-extrabold text-white mt-0.5">${p.accuracy || 90}%</div>
-            </div>
-            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
-              <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Белыми</div>
-              <div class="text-xl font-extrabold text-sky-400 mt-0.5">${p.whiteWin || 55}%</div>
-            </div>
-            <div class="bg-[#1e2328] border border-[#323a42] p-3 rounded">
-              <div class="text-[11px] text-[#929a9e] uppercase">Винрейт Чёрными</div>
-              <div class="text-xl font-extrabold text-indigo-300 mt-0.5">${p.blackWin || 45}%</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="hltv-card p-4">
-          <h2 class="text-sm font-bold text-white mb-3">История партий в турнирных матчах</h2>
-          ${boardGames.length === 0 ? `
-            <p class="text-xs text-[#929a9e]">Пока нет записанных партий в матчах. Добавьте результат матча в турнире или в разделе «Матчи».</p>
-          ` : `
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e]">
-                    <th class="py-2 px-3">Дата</th>
-                    <th class="py-2 px-3">Турнир</th>
-                    <th class="py-2 px-3">Доска</th>
-                    <th class="py-2 px-3">Соперник</th>
-                    <th class="py-2 px-3 text-right">Точность</th>
-                    <th class="py-2 px-3 text-right">Результат</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-[#303841]">
-                  ${boardGames.reverse().map(g => `
-                    <tr class="hover:bg-[#2c333b]">
-                      <td class="py-2 px-3 text-[#929a9e]">${escHtml(g.date)}</td>
-                      <td class="py-2 px-3 text-white font-medium">${escHtml(g.tournamentName)}</td>
-                      <td class="py-2 px-3 text-[#cbd5e1]">Доска #${g.board}</td>
-                      <td class="py-2 px-3 font-semibold text-white">${escHtml(g.oppNick)} <span class="text-[#929a9e]">(${escHtml(g.oppTeam)})</span></td>
-                      <td class="py-2 px-3 text-right text-emerald-400">${g.acc || 92}%</td>
-                      <td class="py-2 px-3 text-right font-extrabold text-white">${escHtml(g.result)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          `}
-        </div>
-      `;
+    // =========================================================================
+    // 10. PAGE: TOURNAMENTS (GROUP, PLAYOFF, OR GROUP + PLAYOFF)
+    // =========================================================================
+    function formatLabel(fmt) {
+      if (fmt === 'group_only') return 'Только групповой этап (Швейцарка)';
+      if (fmt === 'playoff_only') return 'Только плей-офф (Ручной посев)';
+      return 'Групповой этап + Плей-офф';
     }
 
-    // =========================================================================
-    // 10. PAGE: TOURNAMENTS & STEP-BY-STEP SWISS BRACKET
-    // =========================================================================
     function renderTournamentsPage() {
       if (appData.tournaments.length === 0) {
         return `
           <div class="hltv-card p-8 text-center">
             <h2 class="text-lg font-bold text-white mb-2">Нет активных турниров</h2>
-            <p class="text-xs text-[#929a9e] mb-4">Создайте турнир, выберите команды из рейтинга — на старте заполнится только раунд 0:0, а дальше сетка будет продвигаться по мере ваших победных матчей.</p>
+            <p class="text-xs text-[#929a9e] mb-4">Создайте турнир в формате «Групповой + Плей-офф», «Только группа» или «Только плей-офф».</p>
             <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Создать турнир</button>
           </div>
         `;
@@ -1102,6 +1187,8 @@
         selectedTournamentId = appData.tournaments[0].id;
       }
       const tour = appData.tournaments.find(t => t.id === selectedTournamentId);
+      const hasGroup = tour.format === 'group_playoff' || tour.format === 'group_only';
+      const hasPlayoff = tour.format === 'group_playoff' || tour.format === 'playoff_only';
       const tourMatches = appData.matches.filter(m => m.tournamentId === tour.id).reverse();
 
       return `
@@ -1110,51 +1197,100 @@
             ${appData.tournaments.map(t => `
               <button onclick="selectedTournamentId='${t.id}'; render();"
                 class="px-3 py-1.5 rounded text-xs font-bold border transition ${t.id === tour.id ? 'bg-[#4c8bf5] border-[#60a5fa] text-white' : 'bg-[#252b31] border-[#3a424b] text-[#b8c0c8] hover:text-white'}">
-                ${escHtml(t.name)}
+                ${t.isWorldChamp ? '★ ' : ''}${escHtml(t.name)}
               </button>
             `).join('')}
           </div>
           <button onclick="openTournamentModal()" class="hltv-btn hltv-btn-primary">+ Новый турнир</button>
         </div>
 
-        <div class="hltv-card p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- Tournament Header Card -->
+        <div class="hltv-card p-4 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
-            <img src="${escHtml(tour.banner || logoSvg('CUP'))}" class="w-14 h-14 rounded object-cover bg-[#1b2025] border border-[#3e4752]" />
+            <div class="relative w-14 h-14 rounded bg-[#1b2025] border border-[#3e4752] flex items-center justify-center shrink-0">
+              <img src="${escHtml(tour.trophyImage || cupSvg('CUP'))}" class="w-11 h-11 object-contain" />
+              ${tour.isWorldChamp ? `<span class="world-champ-star" title="Чемпионат мира">★</span>` : ''}
+            </div>
             <div>
-              <h1 class="text-lg sm:text-xl font-extrabold text-white">${escHtml(tour.name)}</h1>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-lg sm:text-xl font-extrabold text-white">${escHtml(tour.name)}</h1>
+                ${tour.isWorldChamp
+                  ? `<span class="text-[11px] font-extrabold bg-yellow-400/20 text-yellow-300 border border-yellow-400/50 px-2 py-0.5 rounded">★ ЧЕМПИОНАТ МИРА</span>`
+                  : `<span class="text-[11px] font-semibold bg-[#1b2025] text-[#929a9e] border border-[#363e47] px-2 py-0.5 rounded">${formatLabel(tour.format)}</span>`
+                }
+              </div>
               <div class="flex flex-wrap items-center gap-3 text-xs text-[#929a9e] mt-1">
                 <span>📅 ${escHtml(tour.dates)}</span>
                 <span>💰 ${escHtml(tour.prize)}</span>
                 <span>📍 ${escHtml(tour.location)}</span>
+                <span>🏆 Год: ${escHtml(tour.year || '2026')}</span>
               </div>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="seedTournamentFromRanking('${tour.id}')" class="hltv-btn" title="Залить топ-16 команд из рейтинга в 0:0 и очистить следующие стадии">
-              🔄 Залить топ-16 в 0:0
-            </button>
-            <button onclick="openTournamentModal('${tour.id}')" class="hltv-btn">✎ Ред. турнир</button>
+            ${hasGroup ? `
+              <button onclick="openManualSeedingModal('${tour.id}', 'swiss')" class="hltv-btn">🎯 Расставить игроков в 0:0</button>
+            ` : ''}
+            ${hasPlayoff && !hasGroup ? `
+              <button onclick="openManualSeedingModal('${tour.id}', 'playoff')" class="hltv-btn hltv-btn-primary">🎯 Расставить игроков в Плей-офф</button>
+            ` : ''}
+            ${hasPlayoff && hasGroup ? `
+              <button onclick="generateRandomPlayoffFromGroup('${tour.id}', true)" class="hltv-btn" title="Сгенерировать случайный плей-офф из участников/вышедших групп">🎲 Пересобрать плей-офф</button>
+            ` : ''}
+            <button onclick="openTournamentModal('${tour.id}')" class="hltv-btn">✎ Ред.</button>
             <button onclick="deleteTournament('${tour.id}')" class="hltv-btn hltv-btn-danger">🗑</button>
           </div>
         </div>
 
-        <div class="hltv-card p-3 sm:p-4 mb-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
-            <div>
-              <h2 class="text-sm font-extrabold text-white">Group play (Швейцарская система)</h2>
-              <p class="text-[11px] text-[#929a9e]">Нажмите на любой матч (например, в 0:0), чтобы внести счёт по доскам и победителя — команда автоматически пройдёт в 1:0 / 0:1 и далее</p>
+        <!-- GROUP STAGE (SWISS 1v1) -->
+        ${hasGroup ? `
+          <div class="hltv-card p-3 sm:p-4 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Group play (Швейцарская система 1 на 1)</h2>
+                <p class="text-[11px] text-[#929a9e]">На старте заполнен только раунд 0:0. Внесите счёт матча — победитель пойдёт в 1:0, проигравший в 0:1. При выходе 8 игроков плей-офф собирается автоматически.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openManualSeedingModal('${tour.id}', 'swiss')" class="hltv-btn !py-1 !px-2.5 text-[11px]">Расставить 0:0 вручную</button>
+                <button onclick="resetSwissProgress('${tour.id}')" class="hltv-btn !py-1 !px-2.5 text-[11px]">Сбросить до 0:0</button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="resetSwissProgress('${tour.id}')" class="hltv-btn !py-1 !px-2.5 text-[11px]">Сбросить сетку до 0:0</button>
+
+            <div class="overflow-x-auto pb-2">
+              ${renderSwissBracketCanvas(tour)}
             </div>
           </div>
+        ` : ''}
 
-          <div class="overflow-x-auto pb-2">
-            ${renderSwissBracketCanvas(tour)}
+        <!-- PLAYOFF STAGE -->
+        ${hasPlayoff ? `
+          <div class="hltv-card p-3 sm:p-4 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#363e47]">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Playoff (Сетка плей-офф 1 на 1)</h2>
+                <p class="text-[11px] text-[#929a9e]">
+                  ${hasGroup
+                    ? 'Формируется автоматически случайным посевом из прошедших групповой этап игроков (или из доступных игроков при ручном запуске).'
+                    : 'Турнир без группового этапа — расставьте игроков в сетку плей-офф сами кнопкой «Расставить игроков в Плей-офф» или кликом по карточке матча.'}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${!hasGroup ? `
+                  <button onclick="openManualSeedingModal('${tour.id}', 'playoff')" class="hltv-btn !py-1 !px-2.5 text-[11px]">🎯 Расставить сетку вручную</button>
+                ` : `
+                  <button onclick="generateRandomPlayoffFromGroup('${tour.id}', true)" class="hltv-btn !py-1 !px-2.5 text-[11px]">🎲 Случайный посев из группы</button>
+                `}
+              </div>
+            </div>
+
+            <div class="overflow-x-auto pb-2">
+              ${renderPlayoffBracket(tour)}
+            </div>
           </div>
-        </div>
+        ` : ''}
 
+        <!-- Tournament Match History -->
         <div class="hltv-card p-4">
           <h3 class="text-sm font-bold text-white mb-3">Сыгранные матчи турнира (${tourMatches.length})</h3>
           ${renderMatchesTable(tourMatches)}
@@ -1162,19 +1298,15 @@
       `;
     }
 
+    // =========================================================================
+    // 11. SWISS BRACKET CANVAS & STEP-BY-STEP ADVANCEMENT
+    // =========================================================================
     function renderSwissBracketCanvas(tour) {
       const s = tour.swiss;
       const W = 1080;
       const H = 560;
 
-      const X = {
-        c0: 14,
-        c1: 215,
-        c2: 416,
-        c3: 617,
-        c4: 830
-      };
-
+      const X = { c0: 14, c1: 215, c2: 416, c3: 617, c4: 830 };
       const Y = {
         r0_0: [38, 98, 158, 218, 278, 338, 398, 458],
         r1_0: [62, 122, 182, 242],
@@ -1242,37 +1374,40 @@
 
       const renderMatchCard = (stageKey, idx, x, y) => {
         const m = s[stageKey][idx];
-        const tA = getTeamById(m.teamAId);
-        const tB = getTeamById(m.teamBId);
-        const aClass = m.winnerId ? (m.winnerId === m.teamAId ? 'winner' : 'loser') : '';
-        const bClass = m.winnerId ? (m.winnerId === m.teamBId ? 'winner' : 'loser') : '';
+        const pA = getPlayerById(m.playerAId);
+        const pB = getPlayerById(m.playerBId);
+        const aClass = m.winnerId ? (m.winnerId === m.playerAId ? 'winner' : 'loser') : '';
+        const bClass = m.winnerId ? (m.winnerId === m.playerBId ? 'winner' : 'loser') : '';
 
         return `
           <div onclick="openSwissMatchModal('${tour.id}', '${stageKey}', ${idx})"
                style="position:absolute; left:${x}px; top:${y}px;"
                class="swiss-match-box"
-               title="${tA ? escHtml(tA.name) : 'TBD'} vs ${tB ? escHtml(tB.name) : 'TBD'} (Кликните для ввода счёта или выбора команд)">
-            <div class="swiss-team-circle ${aClass}">
-              ${tA ? `<img src="${escHtml(tA.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
+               title="${pA ? escHtml(pA.nick) : 'TBD'} vs ${pB ? escHtml(pB.nick) : 'TBD'}">
+            <div class="swiss-player-circle ${aClass}">
+              ${pA ? `<img src="${escHtml(pA.photo)}" class="w-full h-full object-cover object-top" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
             </div>
-            <div class="text-center leading-tight">
+            <div class="text-center leading-tight px-1 overflow-hidden">
               ${m.winnerId
                 ? `<div class="text-[11px] font-extrabold text-white">${m.scoreA}:${m.scoreB}</div>`
                 : `<div class="text-[11px] font-bold text-[#929a9e]">vs</div>`
               }
+              <div class="text-[9px] text-[#929a9e] truncate max-w-[54px]">
+                ${pA ? escHtml(pA.nick.slice(0, 5)) : '?'}–${pB ? escHtml(pB.nick.slice(0, 5)) : '?'}
+              </div>
             </div>
-            <div class="swiss-team-circle ${bClass}">
-              ${tB ? `<img src="${escHtml(tB.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
+            <div class="swiss-player-circle ${bClass}">
+              ${pB ? `<img src="${escHtml(pB.photo)}" class="w-full h-full object-cover object-top" />` : `<span class="text-[11px] font-bold text-[#64748b]">?</span>`}
             </div>
           </div>
         `;
       };
 
-      const renderOutcomeCircle = (teamId, label = '?') => {
-        const t = getTeamById(teamId);
+      const renderOutcomeCircle = (playerId, label = '?') => {
+        const p = getPlayerById(playerId);
         return `
-          <div class="outcome-slot ${t ? 'filled' : ''}" title="${t ? escHtml(t.name) : 'Свободный слот'}">
-            ${t ? `<img src="${escHtml(t.logo)}" class="w-6 h-6 object-contain" />` : `<span class="text-xs font-extrabold text-white/80">${label}</span>`}
+          <div class="outcome-slot ${p ? 'filled' : ''}" title="${p ? escHtml(p.nick) : 'Свободный слот'}">
+            ${p ? `<img src="${escHtml(p.photo)}" class="w-full h-full object-cover object-top" />` : `<span class="text-xs font-extrabold text-white/80">${label}</span>`}
           </div>
         `;
       };
@@ -1362,372 +1497,524 @@
     }
 
     // =========================================================================
-    // 11. PAGE: ALL MATCHES & MATCH DETAILS
+    // 12. PLAYOFF BRACKET RENDER & AUTOMATIC RANDOM SEEDING FROM GROUP
     // =========================================================================
-    function renderMatchesPage() {
-      const matches = [...appData.matches].reverse();
-      return `
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div>
-            <h1 class="text-xl font-extrabold text-white">Результаты матчей и статистика досок</h1>
-            <p class="text-xs text-[#929a9e]">Все сыгранные командные матчи с разбивкой по 4 шахматным доскам</p>
+    function renderPlayoffBracket(tour) {
+      const po = tour.playoff || createPlayoffBracket([]);
+      const champ = getPlayerById(po.championId);
+
+      const renderPoCard = (m) => {
+        const pA = getPlayerById(m.playerAId);
+        const pB = getPlayerById(m.playerBId);
+        const aWin = m.winnerId && m.winnerId === m.playerAId;
+        const bWin = m.winnerId && m.winnerId === m.playerBId;
+
+        return `
+          <div onclick="openPlayoffMatchModal('${tour.id}', '${m.round}', '${m.id}')" class="po-match-card">
+            <div class="po-slot ${aWin ? 'win' : ''}">
+              <div class="flex items-center gap-2 min-w-0">
+                ${pA
+                  ? `<img src="${escHtml(pA.photo)}" class="w-5 h-5 rounded-full object-cover object-top shrink-0" />
+                     <span class="truncate">${getFlag(pA.country)} ${escHtml(pA.nick)}</span>`
+                  : `<span class="text-[#64748b] italic">Ожидание игрока...</span>`
+                }
+              </div>
+              <span class="font-extrabold ml-2 ${aWin ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.winnerId ? m.scoreA : '-'}</span>
+            </div>
+            <div class="po-slot ${bWin ? 'win' : ''}">
+              <div class="flex items-center gap-2 min-w-0">
+                ${pB
+                  ? `<img src="${escHtml(pB.photo)}" class="w-5 h-5 rounded-full object-cover object-top shrink-0" />
+                     <span class="truncate">${getFlag(pB.country)} ${escHtml(pB.nick)}</span>`
+                  : `<span class="text-[#64748b] italic">Ожидание игрока...</span>`
+                }
+              </div>
+              <span class="font-extrabold ml-2 ${bWin ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.winnerId ? m.scoreB : '-'}</span>
+            </div>
           </div>
-          <button onclick="openAddStandaloneMatchModal()" class="hltv-btn hltv-btn-primary">+ Добавить матч</button>
-        </div>
-        <div class="hltv-card p-4">
-          ${renderMatchesTable(matches)}
+        `;
+      };
+
+      return `
+        <div class="min-w-[820px] bg-[#22272d] border border-[#353d46] rounded p-4 flex items-center justify-between gap-4">
+          <!-- Quarterfinals -->
+          <div class="space-y-3">
+            <div class="text-[11px] font-bold uppercase text-[#929a9e] text-center">Четвертьфиналы (1/4)</div>
+            <div class="space-y-4">
+              ${po.qf.map(m => renderPoCard(m)).join('')}
+            </div>
+          </div>
+
+          <div class="text-[#4b5663] font-black text-lg">→</div>
+
+          <!-- Semifinals -->
+          <div class="space-y-3">
+            <div class="text-[11px] font-bold uppercase text-[#929a9e] text-center">Полуфиналы (1/2)</div>
+            <div class="space-y-12 py-4">
+              ${po.sf.map(m => renderPoCard(m)).join('')}
+            </div>
+          </div>
+
+          <div class="text-[#4b5663] font-black text-lg">→</div>
+
+          <!-- Grand Final -->
+          <div class="space-y-3">
+            <div class="text-[11px] font-bold uppercase text-amber-300 text-center">Гранд-финал</div>
+            <div class="py-10">
+              ${po.final.map(m => renderPoCard(m)).join('')}
+            </div>
+          </div>
+
+          <div class="text-[#4b5663] font-black text-lg">→</div>
+
+          <!-- Champion & Trophy -->
+          <div class="w-44 bg-[#1b2025] border ${tour.isWorldChamp ? 'border-yellow-400/60' : 'border-[#3e4752]'} rounded p-3 flex flex-col items-center text-center shrink-0">
+            <div class="text-[11px] font-extrabold uppercase ${tour.isWorldChamp ? 'text-yellow-300' : 'text-emerald-400'} mb-2">
+              ${tour.isWorldChamp ? '★ Чемпион мира' : '🏆 Победитель'}
+            </div>
+            <div class="relative w-16 h-16 rounded-full overflow-hidden bg-[#252b31] border-2 ${champ ? 'border-emerald-400' : 'border-dashed border-[#475569]'} flex items-center justify-center mb-2">
+              ${champ
+                ? `<img src="${escHtml(champ.photo)}" class="w-full h-full object-cover object-top" />`
+                : `<span class="text-xl font-bold text-[#64748b]">?</span>`
+              }
+            </div>
+            <div class="text-sm font-extrabold text-white truncate w-full">
+              ${champ ? `${getFlag(champ.country)} ${escHtml(champ.nick)}` : 'Определяется'}
+            </div>
+            <div class="relative mt-2 flex items-center justify-center">
+              <img src="${escHtml(tour.trophyImage || trophyCupSvg('CUP'))}" class="w-10 h-10 object-contain" />
+              ${tour.isWorldChamp ? `<span class="world-champ-star" style="width:15px;height:15px;font-size:9px;bottom:0;left:-4px;">★</span>` : ''}
+            </div>
+          </div>
         </div>
       `;
     }
 
-    function renderMatchesTable(matches) {
-      if (!matches || matches.length === 0) {
-        return `<p class="text-xs text-[#929a9e] py-3">Матчей пока нет.</p>`;
+    function collectQualifiedPlayersFromSwiss(tour) {
+      const s = tour.swiss;
+      const qualified = [];
+      const pushUnique = (id) => {
+        if (id && !qualified.includes(id)) qualified.push(id);
+      };
+
+      // Priority order: 3:0, then 3:1, then 3:2
+      (s.out3_0 || []).forEach(pushUnique);
+      (s.out3_1 || []).forEach(pushUnique);
+      (s.out3_2 || []).forEach(pushUnique);
+
+      // If fewer than 8 qualified yet, fill from 2:0, 2:1, 2:2 winners/teams so user can test playoff anytime
+      if (qualified.length < 8) {
+        (s.r2_0 || []).forEach(m => { pushUnique(m.winnerId || m.playerAId); pushUnique(m.playerBId); });
+      }
+      if (qualified.length < 8) {
+        (s.r2_1 || []).forEach(m => { pushUnique(m.winnerId || m.playerAId); });
+      }
+      if (qualified.length < 8) {
+        (s.r0_0 || []).forEach(m => { pushUnique(m.playerAId); pushUnique(m.playerBId); });
       }
 
-      return `
-        <div class="space-y-2">
-          ${matches.map(m => {
-            const tA = getTeamById(m.teamAId);
-            const tB = getTeamById(m.teamBId);
-            const aWon = Number(m.scoreA) > Number(m.scoreB);
-            const bWon = Number(m.scoreB) > Number(m.scoreA);
+      return qualified.slice(0, 8);
+    }
 
-            return `
-              <div class="bg-[#1e2328] border border-[#343c45] hover:border-[#4b5663] rounded px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-3 text-xs text-[#929a9e]">
-                  <span class="w-20 shrink-0">${escHtml(m.date)}</span>
-                  <span class="bg-[#282f37] px-2 py-0.5 rounded text-[11px] font-semibold text-[#cbd5e1]">${escHtml(m.tournamentName || 'Товарищеский матч')}</span>
-                  ${m.stage ? `<span class="text-[11px] text-[#4c8bf5] font-bold">Стадия ${escHtml(m.stage)}</span>` : ''}
-                </div>
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
 
-                <div class="flex items-center justify-between sm:justify-end gap-3">
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-xs ${aWon ? 'text-white' : 'text-[#929a9e]'}">${tA ? escHtml(tA.name) : 'Команда A'}</span>
-                    ${tA ? `<img src="${escHtml(tA.logo)}" class="w-5 h-5 object-contain" />` : ''}
-                  </div>
+    // Automatically generates random playoff bracket when group stage exists
+    function generateRandomPlayoffFromGroup(tourId, notify = true) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
 
-                  <div class="bg-[#14171a] border border-[#38414a] px-2.5 py-1 rounded text-xs font-extrabold">
-                    <span class="${aWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreA}</span>
-                    <span class="text-[#64748b] mx-1">:</span>
-                    <span class="${bWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreB}</span>
-                  </div>
+      const pool = collectQualifiedPlayersFromSwiss(tour);
+      const random8 = shuffleArray(pool).slice(0, 8);
+      tour.playoff = createPlayoffBracket(random8);
+      saveAppData();
 
-                  <div class="flex items-center gap-2">
-                    ${tB ? `<img src="${escHtml(tB.logo)}" class="w-5 h-5 object-contain" />` : ''}
-                    <span class="font-bold text-xs ${bWon ? 'text-white' : 'text-[#929a9e]'}">${tB ? escHtml(tB.name) : 'Команда B'}</span>
-                  </div>
+      if (notify) {
+        render();
+        showToast('Плей-офф сгенерирован случайным посевом из группового этапа');
+      }
+    }
 
-                  <div class="flex items-center gap-1 ml-2">
-                    <button onclick="openMatchDetailsModal('${m.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">Доски</button>
-                    <button onclick="deleteMatch('${m.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить матч">🗑</button>
-                  </div>
-                </div>
+    // =========================================================================
+    // 13. MANUAL SEEDING MODAL (FOR SWISS 0:0 OR PLAYOFF-ONLY TOURNAMENTS)
+    // =========================================================================
+    function openManualSeedingModal(tourId, targetMode = 'swiss') {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const allPlayers = getSortedPlayers();
+
+      if (targetMode === 'playoff') {
+        const po = tour.playoff || createPlayoffBracket([]);
+        const currentSlots = [];
+        po.qf.forEach(m => {
+          currentSlots.push(m.playerAId || '');
+          currentSlots.push(m.playerBId || '');
+        });
+
+        const body = `
+          <p class="text-xs text-[#929a9e]">Расставьте до 8 игроков в четвертьфиналы в нужном вам порядке (1–2, 3–4, 5–6, 7–8):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${[0, 1, 2, 3].map(mIdx => `
+              <div class="bg-[#1e2328] p-2.5 rounded border border-[#363e47] space-y-1.5">
+                <div class="text-[11px] font-bold text-amber-300">Четвертьфинал #${mIdx + 1}</div>
+                <select id="po-seed-a-${mIdx}" class="hltv-select text-xs">
+                  <option value="">-- Пусто --</option>
+                  ${allPlayers.map((p, i) => `<option value="${p.id}" ${currentSlots[mIdx * 2] === p.id ? 'selected' : ''}>#${i + 1} ${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+                </select>
+                <select id="po-seed-b-${mIdx}" class="hltv-select text-xs">
+                  <option value="">-- Пусто --</option>
+                  ${allPlayers.map((p, i) => `<option value="${p.id}" ${currentSlots[mIdx * 2 + 1] === p.id ? 'selected' : ''}>#${i + 1} ${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+                </select>
               </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
+            `).join('')}
+          </div>
+        `;
 
-    // =========================================================================
-    // 12. MODALS: EDIT / CREATE TEAM
-    // =========================================================================
-    function openModal(title, bodyHtml, footerHtml, maxWidthClass = 'max-w-2xl') {
-      const box = document.getElementById('modal-box');
-      box.className = `bg-[#252b31] border border-[#424c57] rounded-md shadow-2xl w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden my-auto`;
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-body').innerHTML = bodyHtml;
-      document.getElementById('modal-footer').innerHTML = footerHtml;
-      document.getElementById('modal-root').classList.remove('hidden');
-    }
+        const footer = `
+          <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+          <button onclick="saveManualPlayoffSeeding('${tour.id}')" class="hltv-btn hltv-btn-primary">💾 Сохранить сетку плей-офф</button>
+        `;
+        openModal(`Ручная расстановка игроков в Плей-офф — ${tour.name}`, body, footer);
+        return;
+      }
 
-    function closeModal() {
-      document.getElementById('modal-root').classList.add('hidden');
-    }
-
-    function openTeamModal(teamId = null) {
-      const existing = teamId ? getTeamById(teamId) : null;
-      const isEdit = Boolean(existing);
-
-      const defaultPlayers = existing
-        ? existing.players
-        : Array.from({ length: 5 }, (_, i) => ({
-            id: 'p_new_' + Date.now() + '_' + i,
-            nick: `Player_${i + 1}`,
-            realName: '',
-            country: 'RU',
-            elo: 2600 - i * 25,
-            rating2: Number((1.12 - i * 0.03).toFixed(2)),
-            accuracy: 91.5,
-            whiteWin: 56,
-            blackWin: 45,
-            games: 50,
-            photo: avatarSvg(`P${i + 1}`)
-          }));
-
-      const teamLogoVal = existing ? existing.logo : logoSvg('NEW', '#3b82f6', '#0f172a');
+      // Swiss 0:0 manual placement (16 slots = 8 matches)
+      const swissSlots = [];
+      tour.swiss.r0_0.forEach(m => {
+        swissSlots.push(m.playerAId || '');
+        swissSlots.push(m.playerBId || '');
+      });
 
       const body = `
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47]">
-          <div class="sm:col-span-3 flex flex-col items-center justify-center gap-2">
-            <img id="tm-logo-prev" src="${escHtml(teamLogoVal)}" class="w-16 h-16 object-contain bg-[#14181c] p-1 rounded border border-[#3f4852]" />
-            <label class="hltv-btn !py-1 !px-2 text-[11px] cursor-pointer w-full justify-center">
-              📁 С ПК
-              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'tm-logo', 'tm-logo-prev', 180)" />
-            </label>
+        <p class="text-xs text-[#929a9e]">Расставьте игроков в пары стартового раунда <strong>0:0</strong> вручную в нужном вам порядке. Последующие стадии (1:0, 0:1 и далее) будут заполняться по мере побед.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[420px] overflow-y-auto pr-1">
+          ${[0, 1, 2, 3, 4, 5, 6, 7].map(mIdx => `
+            <div class="bg-[#1e2328] p-2.5 rounded border border-[#363e47] space-y-1.5">
+              <div class="text-[11px] font-bold text-[#4c8bf5]">Матч 0:0 #${mIdx + 1}</div>
+              <select id="sw-seed-a-${mIdx}" class="hltv-select !py-1 text-xs">
+                <option value="">-- Пусто (?) --</option>
+                ${allPlayers.map((p, i) => `<option value="${p.id}" ${swissSlots[mIdx * 2] === p.id ? 'selected' : ''}>#${i + 1} ${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+              </select>
+              <select id="sw-seed-b-${mIdx}" class="hltv-select !py-1 text-xs">
+                <option value="">-- Пусто (?) --</option>
+                ${allPlayers.map((p, i) => `<option value="${p.id}" ${swissSlots[mIdx * 2 + 1] === p.id ? 'selected' : ''}>#${i + 1} ${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+              </select>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="hltv-btn">Отмена</button>
+        <button onclick="saveManualSwissSeeding('${tour.id}')" class="hltv-btn hltv-btn-primary">💾 Сохранить расстановку 0:0</button>
+      `;
+
+      openModal(`Ручная расстановка в сетке 0:0 — ${tour.name}`, body, footer, 'max-w-3xl');
+    }
+
+    function saveManualSwissSeeding(tourId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const ordered16 = [];
+      for (let i = 0; i < 8; i++) {
+        ordered16.push(document.getElementById(`sw-seed-a-${i}`).value || null);
+        ordered16.push(document.getElementById(`sw-seed-b-${i}`).value || null);
+      }
+      tour.swiss = createEmptySwissBracket(ordered16);
+      saveAppData();
+      closeModal();
+      render();
+      showToast('Игроки расставлены в сетку 0:0 в вашем порядке');
+    }
+
+    function saveManualPlayoffSeeding(tourId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const ordered8 = [];
+      for (let i = 0; i < 4; i++) {
+        ordered8.push(document.getElementById(`po-seed-a-${i}`).value || null);
+        ordered8.push(document.getElementById(`po-seed-b-${i}`).value || null);
+      }
+      tour.playoff = createPlayoffBracket(ordered8);
+      saveAppData();
+      closeModal();
+      render();
+      showToast('Сетка плей-офф расставлена вручную');
+    }
+
+    // =========================================================================
+    // 14. SWISS & PLAYOFF MATCH RESULT MODALS
+    // =========================================================================
+    const SWISS_TRANSITIONS = {
+      r0_0: { win: 'r1_0', loss: 'r0_1', label: '0:0' },
+      r1_0: { win: 'r2_0', loss: 'r1_1', label: '1:0' },
+      r0_1: { win: 'r1_1', loss: 'r0_2', label: '0:1' },
+      r2_0: { win: 'out3_0', loss: 'r2_1', label: '2:0' },
+      r1_1: { win: 'r2_1', loss: 'r1_2', label: '1:1' },
+      r0_2: { win: 'r1_2', loss: 'out0_3', label: '0:2' },
+      r2_1: { win: 'out3_1', loss: 'r2_2', label: '2:1' },
+      r1_2: { win: 'r2_2', loss: 'out1_3', label: '1:2' },
+      r2_2: { win: 'out3_2', loss: 'out2_3', label: '2:2' }
+    };
+
+    function placePlayerInNextSwissBucket(swiss, targetKey, playerId) {
+      if (!playerId || !swiss[targetKey]) return;
+      if (targetKey.startsWith('out')) {
+        if (swiss[targetKey].includes(playerId)) return;
+        const emptyIdx = swiss[targetKey].findIndex(x => x === null);
+        if (emptyIdx !== -1) swiss[targetKey][emptyIdx] = playerId;
+      } else {
+        const alreadyIn = swiss[targetKey].some(m => m.playerAId === playerId || m.playerBId === playerId);
+        if (alreadyIn) return;
+        for (const m of swiss[targetKey]) {
+          if (!m.playerAId) { m.playerAId = playerId; return; }
+          if (!m.playerBId) { m.playerBId = playerId; return; }
+        }
+      }
+    }
+
+    function openSwissMatchModal(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      const stageInfo = SWISS_TRANSITIONS[stageKey];
+      const allPlayers = getSortedPlayers();
+      const pA = getPlayerById(m.playerAId);
+      const pB = getPlayerById(m.playerBId);
+
+      const renderGameRows = () => {
+        return [1, 2, 3, 4].map(gNum => {
+          const existingGame = (m.games || [])[gNum - 1] || { result: gNum <= 2 ? '1-0' : '0.5-0.5', accA: 94.5, accB: 92.1 };
+          return `
+            <div class="grid grid-cols-12 gap-2 items-center bg-[#1b2025] px-2.5 py-1.5 rounded border border-[#323a42] text-xs">
+              <div class="col-span-2 font-bold text-[#929a9e]">Партия #${gNum}</div>
+              <div class="col-span-3 truncate text-white font-medium">${pA ? escHtml(pA.nick) : 'Игрок 1'}</div>
+              <div class="col-span-4">
+                <select id="sw-g-res-${gNum}" class="hltv-select !py-1 text-xs font-bold text-center" onchange="recalcSwissScoreFromGames()">
+                  <option value="1-0" ${existingGame.result === '1-0' ? 'selected' : ''}>1 - 0 (Победа 1)</option>
+                  <option value="0.5-0.5" ${existingGame.result === '0.5-0.5' ? 'selected' : ''}>½ - ½ (Ничья)</option>
+                  <option value="0-1" ${existingGame.result === '0-1' ? 'selected' : ''}>0 - 1 (Победа 2)</option>
+                </select>
+              </div>
+              <div class="col-span-3 truncate text-right text-white font-medium">${pB ? escHtml(pB.nick) : 'Игрок 2'}</div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      const body = `
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
+          <div class="text-xs text-[#929a9e] mb-2">
+            Стадия <span class="text-white font-bold">${stageInfo.label}</span> • Победитель идёт в <span class="text-emerald-400 font-bold">${stageInfo.win.replace('r','').replace('out','').replace('_',' : ')}</span>, проигравший — в <span class="text-rose-400 font-bold">${stageInfo.loss.replace('r','').replace('out','').replace('_',' : ')}</span>
           </div>
 
-          <div class="sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Название команды *</label>
-              <input id="tm-name" class="hltv-input" value="${escHtml(existing?.name || '')}" placeholder="Например: NAVI CHESS" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] text-[#929a9e] mb-1">Тег (3-4 буквы)</label>
-                <input id="tm-tag" class="hltv-input" value="${escHtml(existing?.tag || '')}" placeholder="NAVI" maxlength="5" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-[#929a9e] mb-1">Очки рейтинга</label>
-                <input id="tm-points" type="number" class="hltv-input" value="${existing?.points ?? 500}" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Страна команды</label>
-              <select id="tm-country" class="hltv-select">
-                ${COUNTRIES.map(c => `<option value="${c.code}" ${(existing?.country || 'RU') === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
+              <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 1 (Слот A)</label>
+              <select id="sw-pl-a" class="hltv-select" onchange="refreshSwissMatchModal('${tourId}', '${stageKey}', ${matchIdx})">
+                <option value="">-- Пусто (?) --</option>
+                ${allPlayers.map(p => `<option value="${p.id}" ${m.playerAId === p.id ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)} (${p.points} pts)</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Изм. позиции в рейтинге (+ / -)</label>
-              <input id="tm-delta" type="number" class="hltv-input" value="${existing?.rankDelta ?? 0}" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-[#929a9e] mb-1">URL логотипа (или загрузите с ПК слева)</label>
-              <input id="tm-logo" class="hltv-input text-xs" value="${escHtml(teamLogoVal)}" oninput="syncPreviewFromUrl('tm-logo', 'tm-logo-prev')" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 2 (Слот B)</label>
+              <select id="sw-pl-b" class="hltv-select" onchange="refreshSwissMatchModal('${tourId}', '${stageKey}', ${matchIdx})">
+                <option value="">-- Пусто (?) --</option>
+                ${allPlayers.map(p => `<option value="${p.id}" ${m.playerBId === p.id ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)} (${p.points} pts)</option>`).join('')}
+              </select>
             </div>
           </div>
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-bold uppercase text-[#929a9e]">Состав игроков (можно менять ники, ELO, фото с ПК и URL)</h4>
+          <div class="text-xs font-bold uppercase text-[#929a9e] mb-2">Партии матча (автоподсчёт счёта)</div>
+          <div class="space-y-1.5">${renderGameRows()}</div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47] items-center">
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Игрока 1</label>
+            <input id="sw-score-a" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreA : 2.5}" />
           </div>
-          <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
-            ${defaultPlayers.map((p, idx) => `
-              <div class="bg-[#1e2328] border border-[#343c45] p-2.5 rounded grid grid-cols-1 sm:grid-cols-12 gap-2 items-center" data-player-row="${idx}" data-player-id="${escHtml(p.id)}">
-                <div class="sm:col-span-2 flex items-center gap-2">
-                  <img id="pl-prev-${idx}" src="${escHtml(p.photo)}" class="w-10 h-10 rounded object-cover object-top bg-[#14181c] border border-[#3f4852] shrink-0" />
-                  <label class="hltv-btn !py-1 !px-1.5 text-[10px] cursor-pointer" title="Загрузить фото с ПК">
-                    📁
-                    <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'pl-photo-${idx}', 'pl-prev-${idx}', 220)" />
-                  </label>
-                </div>
-
-                <div class="sm:col-span-3">
-                  <label class="block text-[10px] text-[#929a9e]">Никнейм #${idx + 1}</label>
-                  <input id="pl-nick-${idx}" class="hltv-input !py-1 text-xs" value="${escHtml(p.nick)}" />
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label class="block text-[10px] text-[#929a9e]">Страна</label>
-                  <select id="pl-country-${idx}" class="hltv-select !py-1 text-xs">
-                    ${COUNTRIES.map(c => `<option value="${c.code}" ${p.country === c.code ? 'selected' : ''}>${c.flag} ${c.code}</option>`).join('')}
-                  </select>
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label class="block text-[10px] text-[#929a9e]">ELO / R2.0</label>
-                  <div class="flex gap-1">
-                    <input id="pl-elo-${idx}" type="number" class="hltv-input !py-1 !px-1.5 text-xs" value="${p.elo || 2500}" title="FIDE ELO" />
-                    <input id="pl-r2-${idx}" type="number" step="0.01" class="hltv-input !py-1 !px-1.5 text-xs" value="${p.rating2 || 1.05}" title="Rating 2.0" />
-                  </div>
-                </div>
-
-                <div class="sm:col-span-3">
-                  <label class="block text-[10px] text-[#929a9e]">URL фото игрока</label>
-                  <input id="pl-photo-${idx}" class="hltv-input !py-1 text-[11px]" value="${escHtml(p.photo)}" oninput="syncPreviewFromUrl('pl-photo-${idx}', 'pl-prev-${idx}')" />
-                </div>
-              </div>
-            `).join('')}
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Игрока 2</label>
+            <input id="sw-score-b" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreB : 1.5}" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-[#929a9e] mb-1">Статус матча</label>
+            <select id="sw-winner-mode" class="hltv-select font-bold">
+              <option value="auto" selected>Завершить по счёту</option>
+              <option value="pending">Только сохранить игроков</option>
+            </select>
           </div>
         </div>
       `;
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="saveTeamForm('${teamId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить команду</button>
+        <button onclick="saveSwissMatchResult('${tourId}', '${stageKey}', ${matchIdx})" class="hltv-btn hltv-btn-success">✓ Сохранить результат и продвинуть</button>
       `;
 
-      openModal(isEdit ? `Редактирование команды: ${existing.name}` : 'Добавить новую команду в рейтинг', body, footer, 'max-w-3xl');
+      openModal(`Матч 1v1 (${stageInfo.label}) — ${tour.name}`, body, footer);
     }
 
-    function saveTeamForm(teamId) {
-      const name = document.getElementById('tm-name').value.trim();
-      if (!name) {
-        showToast('Введите название команды!', true);
+    function recalcSwissScoreFromGames() {
+      let sA = 0, sB = 0;
+      [1, 2, 3, 4].forEach(g => {
+        const val = document.getElementById(`sw-g-res-${g}`)?.value;
+        if (val === '1-0') sA += 1;
+        else if (val === '0-1') sB += 1;
+        else if (val === '0.5-0.5') { sA += 0.5; sB += 0.5; }
+      });
+      const elA = document.getElementById('sw-score-a');
+      const elB = document.getElementById('sw-score-b');
+      if (elA) elA.value = sA;
+      if (elB) elB.value = sB;
+    }
+
+    function refreshSwissMatchModal(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      m.playerAId = document.getElementById('sw-pl-a').value || null;
+      m.playerBId = document.getElementById('sw-pl-b').value || null;
+      openSwissMatchModal(tourId, stageKey, matchIdx);
+    }
+
+    function saveSwissMatchResult(tourId, stageKey, matchIdx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour) return;
+      const m = tour.swiss[stageKey][matchIdx];
+      const stageInfo = SWISS_TRANSITIONS[stageKey];
+
+      const playerAId = document.getElementById('sw-pl-a').value || null;
+      const playerBId = document.getElementById('sw-pl-b').value || null;
+      const scoreA = Number(document.getElementById('sw-score-a').value) || 0;
+      const scoreB = Number(document.getElementById('sw-score-b').value) || 0;
+      const mode = document.getElementById('sw-winner-mode').value;
+
+      m.playerAId = playerAId;
+      m.playerBId = playerBId;
+
+      if (mode === 'pending' || !playerAId || !playerBId) {
+        m.scoreA = 0;
+        m.scoreB = 0;
+        m.winnerId = null;
+        saveAppData();
+        closeModal();
+        render();
+        showToast('Слоты игроков обновлены');
         return;
       }
-      const tag = (document.getElementById('tm-tag').value.trim() || name.slice(0, 3)).toUpperCase();
-      const points = Number(document.getElementById('tm-points').value) || 0;
-      const country = document.getElementById('tm-country').value;
-      const rankDelta = Number(document.getElementById('tm-delta').value) || 0;
-      const logo = document.getElementById('tm-logo').value.trim() || logoSvg(tag);
 
-      const existing = teamId ? getTeamById(teamId) : null;
-      const rows = document.querySelectorAll('[data-player-row]');
-      const players = [];
-
-      rows.forEach((row, idx) => {
-        const pid = row.getAttribute('data-player-id') || ('p_' + Date.now() + '_' + idx);
-        const prevPlayer = existing?.players?.find(pl => pl.id === pid);
-        const nick = document.getElementById(`pl-nick-${idx}`).value.trim() || `Player_${idx + 1}`;
-        const pCountry = document.getElementById(`pl-country-${idx}`).value;
-        const elo = Number(document.getElementById(`pl-elo-${idx}`).value) || 2500;
-        const rating2 = Number(document.getElementById(`pl-r2-${idx}`).value) || 1.05;
-        const photo = document.getElementById(`pl-photo-${idx}`).value.trim() || avatarSvg(nick);
-
-        players.push({
-          id: pid,
-          nick,
-          realName: prevPlayer?.realName || '',
-          country: pCountry,
-          elo,
-          rating2,
-          accuracy: prevPlayer?.accuracy ?? 91.5,
-          whiteWin: prevPlayer?.whiteWin ?? 56,
-          blackWin: prevPlayer?.blackWin ?? 45,
-          games: prevPlayer?.games ?? 40,
-          photo
-        });
-      });
-
-      if (existing) {
-        existing.name = name;
-        existing.tag = tag;
-        existing.points = points;
-        existing.country = country;
-        existing.rankDelta = rankDelta;
-        existing.logo = logo;
-        existing.players = players;
-        showToast(`Команда «${name}» обновлена`);
-      } else {
-        const newId = 'team_' + Date.now();
-        appData.teams.push({
-          id: newId,
-          name,
-          tag,
-          points,
-          rankDelta,
-          country,
-          logo,
-          players
-        });
-        expandedTeamIds.add(newId);
-        showToast(`Команда «${name}» добавлена в рейтинг`);
+      if (playerAId === playerBId) {
+        showToast('Выберите двух разных игроков!', true);
+        return;
       }
+
+      if (scoreA === scoreB) {
+        showToast('В сетке должен быть победитель (например 2.5 : 1.5)!', true);
+        return;
+      }
+
+      const winnerId = scoreA > scoreB ? playerAId : playerBId;
+      const loserId = scoreA > scoreB ? playerBId : playerAId;
+
+      const games = [1, 2, 3, 4].map(gNum => ({
+        gameNum: gNum,
+        result: document.getElementById(`sw-g-res-${gNum}`).value,
+        moves: 34 + gNum * 5,
+        accA: Number((92.5 + Math.random() * 4.5).toFixed(1)),
+        accB: Number((90.5 + Math.random() * 4.5).toFixed(1))
+      }));
+
+      m.scoreA = scoreA;
+      m.scoreB = scoreB;
+      m.winnerId = winnerId;
+      m.games = games;
+
+      placePlayerInNextSwissBucket(tour.swiss, stageInfo.win, winnerId);
+      placePlayerInNextSwissBucket(tour.swiss, stageInfo.loss, loserId);
+
+      // Auto-build random playoff if group stage exists and 8 players have exited
+      if (tour.format === 'group_playoff') {
+        const qualifiedCount = collectQualifiedPlayersFromSwiss(tour).length;
+        const playoffHasAnyPlayer = (tour.playoff?.qf || []).some(qm => qm.playerAId || qm.playerBId);
+        if (qualifiedCount >= 8 && !playoffHasAnyPlayer) {
+          generateRandomPlayoffFromGroup(tour.id, false);
+        }
+      }
+
+      const histId = `sw_${tour.id}_${stageKey}_${matchIdx}`;
+      const existingHistIdx = appData.matches.findIndex(hm => hm.id === histId);
+      const matchRecord = {
+        id: histId,
+        tournamentId: tour.id,
+        tournamentName: tour.name,
+        stage: stageInfo.label,
+        date: new Date().toISOString().slice(0, 10),
+        playerAId,
+        playerBId,
+        scoreA,
+        scoreB,
+        games
+      };
+      if (existingHistIdx !== -1) appData.matches[existingHistIdx] = matchRecord;
+      else appData.matches.push(matchRecord);
+
+      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, tour.isWorldChamp ? 25 : 14);
 
       saveAppData();
       closeModal();
       render();
+      const winPlayer = getPlayerById(winnerId);
+      showToast(`Победа ${winPlayer?.nick || ''}! Рейтинг и сетка обновлены`);
     }
 
-    function deleteTeam(teamId) {
-      const team = getTeamById(teamId);
-      if (!team) return;
-      if (!confirm(`Удалить команду «${team.name}» и всех её игроков?`)) return;
-
-      appData.teams = appData.teams.filter(t => t.id !== teamId);
-      appData.tournaments.forEach(tour => {
-        const s = tour.swiss;
-        Object.keys(s).forEach(k => {
-          if (Array.isArray(s[k])) {
-            s[k].forEach((item, idx) => {
-              if (typeof item === 'string' && item === teamId) s[k][idx] = null;
-              else if (item && typeof item === 'object') {
-                if (item.teamAId === teamId) item.teamAId = null;
-                if (item.teamBId === teamId) item.teamBId = null;
-                if (item.winnerId === teamId) item.winnerId = null;
-              }
-            });
-          }
-        });
-      });
-
-      saveAppData();
-      showToast(`Команда «${team.name}» удалена`);
-      if (route.page === 'team' && route.id === teamId) navigate('ranking');
-      else render();
-    }
-
-    // =========================================================================
-    // 13. MODALS: EDIT / CREATE INDIVIDUAL PLAYER
-    // =========================================================================
-    function openPlayerModal(teamId, playerId = null) {
-      const team = getTeamById(teamId);
-      if (!team) return;
-      const existing = playerId ? (team.players || []).find(p => p.id === playerId) : null;
-      const photoVal = existing ? existing.photo : avatarSvg('NEW');
+    // Playoff Match Modal (QF -> SF -> Final -> Trophy!)
+    function openPlayoffMatchModal(tourId, roundKey, matchId) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour || !tour.playoff) return;
+      const list = tour.playoff[roundKey];
+      const idx = list.findIndex(m => m.id === matchId);
+      if (idx === -1) return;
+      const m = list[idx];
+      const allPlayers = getSortedPlayers();
 
       const body = `
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div class="sm:col-span-4 flex flex-col items-center gap-2 bg-[#1e2328] p-3 rounded border border-[#363e47]">
-            <img id="ep-photo-prev" src="${escHtml(photoVal)}" class="w-28 h-28 rounded object-cover object-top bg-[#14181c] border border-[#3f4852]" />
-            <label class="hltv-btn w-full justify-center cursor-pointer">
-              📁 Загрузить с ПК
-              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'ep-photo', 'ep-photo-prev', 260)" />
-            </label>
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-3">
+          <div class="text-xs font-bold text-amber-300">${escHtml(m.roundLabel)} • ${escHtml(tour.name)}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 1</label>
+              <select id="po-m-a" class="hltv-select">
+                <option value="">-- Пусто --</option>
+                ${allPlayers.map(p => `<option value="${p.id}" ${m.playerAId === p.id ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 2</label>
+              <select id="po-m-b" class="hltv-select">
+                <option value="">-- Пусто --</option>
+                ${allPlayers.map(p => `<option value="${p.id}" ${m.playerBId === p.id ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)} (${p.elo})</option>`).join('')}
+              </select>
+            </div>
           </div>
 
-          <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Никнейм игрока *</label>
-              <input id="ep-nick" class="hltv-input" value="${escHtml(existing?.nick || '')}" placeholder="Magnus" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Счёт Игрока 1</label>
+              <input id="po-m-sa" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreA : 2.5}" />
             </div>
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Полное имя</label>
-              <input id="ep-real" class="hltv-input" value="${escHtml(existing?.realName || '')}" placeholder="Magnus Carlsen" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Страна</label>
-              <select id="ep-country" class="hltv-select">
-                ${COUNTRIES.map(c => `<option value="${c.code}" ${(existing?.country || team.country) === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Команда</label>
-              <select id="ep-team" class="hltv-select">
-                ${appData.teams.map(t => `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">FIDE ELO</label>
-              <input id="ep-elo" type="number" class="hltv-input" value="${existing?.elo ?? 2650}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">ChessTV Rating 2.0</label>
-              <input id="ep-r2" type="number" step="0.01" class="hltv-input" value="${existing?.rating2 ?? 1.10}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Точность ходов (%)</label>
-              <input id="ep-acc" type="number" step="0.1" class="hltv-input" value="${existing?.accuracy ?? 92.5}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Сыграно партий</label>
-              <input id="ep-games" type="number" class="hltv-input" value="${existing?.games ?? 50}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Белыми (%)</label>
-              <input id="ep-ww" type="number" class="hltv-input" value="${existing?.whiteWin ?? 58}" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Чёрными (%)</label>
-              <input id="ep-bw" type="number" class="hltv-input" value="${existing?.blackWin ?? 46}" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-[#929a9e] mb-1">Ссылка URL на фото (или загрузите с ПК)</label>
-              <input id="ep-photo" class="hltv-input text-xs" value="${escHtml(photoVal)}" oninput="syncPreviewFromUrl('ep-photo', 'ep-photo-prev')" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Счёт Игрока 2</label>
+              <input id="po-m-sb" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreB : 1.5}" />
             </div>
           </div>
         </div>
@@ -1735,107 +2022,156 @@
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="savePlayerForm('${team.id}', '${playerId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить игрока</button>
+        <button onclick="savePlayoffMatchResult('${tour.id}', '${roundKey}', ${idx})" class="hltv-btn hltv-btn-success">✓ Сохранить результат плей-офф</button>
       `;
 
-      openModal(existing ? `Редактирование игрока: ${existing.nick}` : `Добавить игрока в ${team.name}`, body, footer);
+      openModal(`${m.roundLabel} — ${tour.name}`, body, footer);
     }
 
-    function savePlayerForm(oldTeamId, playerId) {
-      const nick = document.getElementById('ep-nick').value.trim();
-      if (!nick) {
-        showToast('Введите никнейм игрока!', true);
+    function placeInRoundSlot(roundArray, playerId) {
+      if (!playerId) return;
+      if (roundArray.some(m => m.playerAId === playerId || m.playerBId === playerId)) return;
+      for (const m of roundArray) {
+        if (!m.playerAId) { m.playerAId = playerId; return; }
+        if (!m.playerBId) { m.playerBId = playerId; return; }
+      }
+    }
+
+    function savePlayoffMatchResult(tourId, roundKey, idx) {
+      const tour = appData.tournaments.find(t => t.id === tourId);
+      if (!tour || !tour.playoff) return;
+      const m = tour.playoff[roundKey][idx];
+      const playerAId = document.getElementById('po-m-a').value || null;
+      const playerBId = document.getElementById('po-m-b').value || null;
+      const scoreA = Number(document.getElementById('po-m-sa').value) || 0;
+      const scoreB = Number(document.getElementById('po-m-sb').value) || 0;
+
+      m.playerAId = playerAId;
+      m.playerBId = playerBId;
+
+      if (!playerAId || !playerBId) {
+        m.scoreA = 0;
+        m.scoreB = 0;
+        m.winnerId = null;
+        saveAppData();
+        closeModal();
+        render();
         return;
       }
-      const targetTeamId = document.getElementById('ep-team').value;
-      const targetTeam = getTeamById(targetTeamId);
-      const oldTeam = getTeamById(oldTeamId);
-      if (!targetTeam) return;
 
-      const playerObj = {
-        id: playerId || ('p_' + Date.now()),
-        nick,
-        realName: document.getElementById('ep-real').value.trim(),
-        country: document.getElementById('ep-country').value,
-        elo: Number(document.getElementById('ep-elo').value) || 2500,
-        rating2: Number(document.getElementById('ep-r2').value) || 1.0,
-        accuracy: Number(document.getElementById('ep-acc').value) || 90,
-        games: Number(document.getElementById('ep-games').value) || 0,
-        whiteWin: Number(document.getElementById('ep-ww').value) || 50,
-        blackWin: Number(document.getElementById('ep-bw').value) || 40,
-        photo: document.getElementById('ep-photo').value.trim() || avatarSvg(nick)
-      };
-
-      if (playerId && oldTeam) {
-        if (oldTeamId === targetTeamId) {
-          const idx = oldTeam.players.findIndex(p => p.id === playerId);
-          if (idx !== -1) oldTeam.players[idx] = playerObj;
-        } else {
-          oldTeam.players = oldTeam.players.filter(p => p.id !== playerId);
-          targetTeam.players.push(playerObj);
-        }
-      } else {
-        targetTeam.players.push(playerObj);
+      if (playerAId === playerBId || scoreA === scoreB) {
+        showToast('Выберите двух разных игроков и укажите победный счёт!', true);
+        return;
       }
+
+      const winnerId = scoreA > scoreB ? playerAId : playerBId;
+      m.scoreA = scoreA;
+      m.scoreB = scoreB;
+      m.winnerId = winnerId;
+
+      if (roundKey === 'qf') {
+        const targetSf = tour.playoff.sf[Math.floor(idx / 2)];
+        if (idx % 2 === 0) targetSf.playerAId = winnerId;
+        else targetSf.playerBId = winnerId;
+      } else if (roundKey === 'sf') {
+        const targetFinal = tour.playoff.final[0];
+        if (idx === 0) targetFinal.playerAId = winnerId;
+        else targetFinal.playerBId = winnerId;
+      } else if (roundKey === 'final') {
+        tour.playoff.championId = winnerId;
+        awardTournamentTrophy(tour, winnerId);
+      }
+
+      const games = [
+        { gameNum: 1, result: scoreA > scoreB ? '1-0' : '0-1', moves: 42, accA: 95.4, accB: 92.8 },
+        { gameNum: 2, result: '0.5-0.5', moves: 39, accA: 93.9, accB: 94.1 }
+      ];
+
+      appData.matches.push({
+        id: `po_${tour.id}_${roundKey}_${idx}_${Date.now()}`,
+        tournamentId: tour.id,
+        tournamentName: tour.name,
+        stage: m.roundLabel,
+        date: new Date().toISOString().slice(0, 10),
+        playerAId,
+        playerBId,
+        scoreA,
+        scoreB,
+        games
+      });
+
+      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, tour.isWorldChamp ? 35 : 20);
 
       saveAppData();
       closeModal();
-      showToast(`Игрок ${nick} сохранён`);
       render();
-    }
-
-    function deletePlayer(teamId, playerId, redirectAfter = false) {
-      const team = getTeamById(teamId);
-      if (!team) return;
-      const pl = (team.players || []).find(p => p.id === playerId);
-      if (!pl) return;
-      if (!confirm(`Удалить игрока «${pl.nick}» из команды «${team.name}»?`)) return;
-
-      team.players = team.players.filter(p => p.id !== playerId);
-      saveAppData();
-      showToast(`Игрок ${pl.nick} удалён`);
-      if (redirectAfter) navigate('team', teamId);
-      else render();
+      if (roundKey !== 'final') {
+        showToast('Результат плей-офф сохранён, победитель прошёл дальше!');
+      }
     }
 
     // =========================================================================
-    // 14. MODALS: TOURNAMENTS & STEP-BY-STEP SWISS PROGRESSION
+    // 15. TOURNAMENT MODAL (FORMAT, WORLD CHAMP FLAG, TROPHY IMAGE FROM PC/URL)
     // =========================================================================
     function openTournamentModal(tourId = null) {
       const existing = tourId ? appData.tournaments.find(t => t.id === tourId) : null;
-      const bannerVal = existing?.banner || logoSvg('MAJOR', '#2563eb', '#0f172a');
-      const sortedTeams = getSortedTeams();
+      const isWorld = existing ? Boolean(existing.isWorldChamp) : false;
+      const trophyVal = existing?.trophyImage || trophyCupSvg('CUP', isWorld ? '#facc15' : '#38bdf8', isWorld ? '#b45309' : '#1d4ed8', isWorld);
+      const sortedPlayers = getSortedPlayers();
 
       const body = `
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47]">
           <div class="sm:col-span-3 flex flex-col items-center gap-2">
-            <img id="tr-banner-prev" src="${escHtml(bannerVal)}" class="w-16 h-16 rounded object-cover bg-[#14181c] border border-[#3f4852]" />
+            <div class="relative w-16 h-16 rounded bg-[#14181c] border border-[#3f4852] flex items-center justify-center">
+              <img id="tr-trophy-prev" src="${escHtml(trophyVal)}" class="w-12 h-12 object-contain" />
+              <span id="tr-star-badge" class="world-champ-star ${isWorld ? '' : 'hidden'}" style="width:16px;height:16px;font-size:10px;bottom:2px;left:2px;">★</span>
+            </div>
             <label class="hltv-btn !py-1 !px-2 text-[11px] cursor-pointer w-full justify-center">
-              📁 С ПК
-              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'tr-banner', 'tr-banner-prev', 200)" />
+              📁 Трофей с ПК
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'tr-trophy-url', 'tr-trophy-prev', 200)" />
             </label>
           </div>
 
           <div class="sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div class="sm:col-span-2">
               <label class="block text-[11px] text-[#929a9e] mb-1">Название турнира *</label>
-              <input id="tr-name" class="hltv-input" value="${escHtml(existing?.name || '')}" placeholder="Например: ChessTV Major Moscow 2026" />
+              <input id="tr-name" class="hltv-input" value="${escHtml(existing?.name || '')}" placeholder="Например: Chess World Championship 2026" />
             </div>
+
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Формат турнира</label>
+              <select id="tr-format" class="hltv-select">
+                <option value="group_playoff" ${(existing?.format || 'group_playoff') === 'group_playoff' ? 'selected' : ''}>Групповой этап (Швейцарка) + Плей-офф</option>
+                <option value="group_only" ${existing?.format === 'group_only' ? 'selected' : ''}>Только групповой этап (Швейцарка)</option>
+                <option value="playoff_only" ${existing?.format === 'playoff_only' ? 'selected' : ''}>Только плей-офф (Ручная расстановка)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Год трофея</label>
+              <input id="tr-year" class="hltv-input" value="${escHtml(existing?.year || new Date().getFullYear().toString())}" placeholder="2026" />
+            </div>
+
             <div>
               <label class="block text-[11px] text-[#929a9e] mb-1">Даты проведения</label>
               <input id="tr-dates" class="hltv-input" value="${escHtml(existing?.dates || '10 — 20 дек 2026')}" />
             </div>
+
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Призовой фонд</label>
-              <input id="tr-prize" class="hltv-input" value="${escHtml(existing?.prize || '$500,000')}" />
+              <label class="block text-[11px] text-[#929a9e] mb-1">Призовой фонд / Локация</label>
+              <input id="tr-prize" class="hltv-input" value="${escHtml(existing?.prize || '$1,000,000')}" />
             </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Локация / Формат</label>
-              <input id="tr-loc" class="hltv-input" value="${escHtml(existing?.location || 'Онлайн / LAN')}" />
+
+            <div class="sm:col-span-2 bg-[#252b31] px-3 py-2 rounded border border-yellow-500/30 flex items-center justify-between">
+              <label class="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-yellow-300 select-none">
+                <input id="tr-world" type="checkbox" ${isWorld ? 'checked' : ''} onchange="document.getElementById('tr-star-badge').classList.toggle('hidden', !this.checked)" />
+                <span>★ Это Чемпионат мира (на трофее победителя появится жёлтая звёздочка)</span>
+              </label>
             </div>
-            <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">URL картинки турнира</label>
-              <input id="tr-banner" class="hltv-input text-xs" value="${escHtml(bannerVal)}" oninput="syncPreviewFromUrl('tr-banner', 'tr-banner-prev')" />
+
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-[#929a9e] mb-1">URL картинки трофея (или загрузите файл с ПК слева)</label>
+              <input id="tr-trophy-url" class="hltv-input text-xs" value="${escHtml(trophyVal)}" oninput="syncPreviewFromUrl('tr-trophy-url', 'tr-trophy-prev')" />
             </div>
           </div>
         </div>
@@ -1843,16 +2179,15 @@
         ${!existing ? `
           <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
             <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-bold text-white">Стартовый посев в раунд 0:0 (выберите до 16 команд из рейтинга)</label>
-              <button type="button" onclick="document.querySelectorAll('.tr-seed-cb').forEach((c, idx) => c.checked = idx < 16)" class="hltv-btn !py-0.5 !px-2 text-[11px]">Выбрать Топ-16</button>
+              <label class="text-xs font-bold text-white">Выбор игроков из рейтинга (затем можно расставить вручную в сетке)</label>
+              <button type="button" onclick="document.querySelectorAll('.tr-pl-cb').forEach((c, idx) => c.checked = idx < 16)" class="hltv-btn !py-0.5 !px-2 text-[11px]">Выбрать Топ-16</button>
             </div>
-            <p class="text-[11px] text-[#929a9e] mb-2">Внимание: при создании турнира заполняется только стадия 0:0. Стадии 1:0, 0:1 и далее останутся пустыми и будут заполняться по мере ваших победных матчей.</p>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-1">
-              ${sortedTeams.map((t, i) => `
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-1">
+              ${sortedPlayers.map((p, i) => `
                 <label class="flex items-center gap-2 bg-[#252b31] px-2 py-1.5 rounded border border-[#343c45] cursor-pointer text-xs">
-                  <input type="checkbox" class="tr-seed-cb" value="${t.id}" ${i < 16 ? 'checked' : ''} />
+                  <input type="checkbox" class="tr-pl-cb" value="${p.id}" ${i < 16 ? 'checked' : ''} />
                   <span class="text-[#929a9e] font-bold">#${i + 1}</span>
-                  <span class="truncate text-white font-medium">${escHtml(t.name)}</span>
+                  <span class="truncate text-white font-medium">${getFlag(p.country)} ${escHtml(p.nick)}</span>
                 </label>
               `).join('')}
             </div>
@@ -1865,7 +2200,7 @@
         <button onclick="saveTournamentForm('${tourId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить турнир</button>
       `;
 
-      openModal(existing ? 'Редактировать турнир' : 'Создать турнир со швейцарской сеткой', body, footer);
+      openModal(existing ? 'Редактировать турнир' : 'Создать новый турнир', body, footer, 'max-w-3xl');
     }
 
     function saveTournamentForm(tourId) {
@@ -1874,35 +2209,55 @@
         showToast('Введите название турнира!', true);
         return;
       }
+      const format = document.getElementById('tr-format').value;
+      const year = document.getElementById('tr-year').value.trim() || '2026';
       const dates = document.getElementById('tr-dates').value.trim();
       const prize = document.getElementById('tr-prize').value.trim();
-      const location = document.getElementById('tr-loc').value.trim();
-      const banner = document.getElementById('tr-banner').value.trim() || logoSvg('CUP');
+      const isWorldChamp = document.getElementById('tr-world').checked;
+      const trophyImage = document.getElementById('tr-trophy-url').value.trim() || trophyCupSvg(name.slice(0, 3), isWorldChamp ? '#facc15' : '#38bdf8', isWorldChamp ? '#b45309' : '#1d4ed8', isWorldChamp);
 
       if (tourId) {
         const tour = appData.tournaments.find(t => t.id === tourId);
         if (tour) {
           tour.name = name;
+          tour.format = format;
+          tour.year = year;
           tour.dates = dates;
           tour.prize = prize;
-          tour.location = location;
-          tour.banner = banner;
+          tour.isWorldChamp = isWorldChamp;
+          tour.trophyImage = trophyImage;
+
+          // Update existing trophies awarded for this tournament
+          appData.players.forEach(pl => {
+            (pl.trophies || []).forEach(tr => {
+              if (tr.tournamentId === tour.id) {
+                tr.name = name;
+                tr.year = year;
+                tr.isWorldChamp = isWorldChamp;
+                tr.icon = trophyImage;
+              }
+            });
+          });
         }
         showToast('Турнир обновлён');
       } else {
-        const selectedIds = Array.from(document.querySelectorAll('.tr-seed-cb:checked')).map(cb => cb.value).slice(0, 16);
+        const checkedIds = Array.from(document.querySelectorAll('.tr-pl-cb:checked')).map(cb => cb.value);
         const newTour = {
           id: 'tour_' + Date.now(),
           name,
+          format,
+          year,
           dates,
           prize,
-          location,
-          banner,
-          swiss: createEmptySwissBracket(selectedIds)
+          location: 'ChessTV 1v1',
+          isWorldChamp,
+          trophyImage,
+          swiss: createEmptySwissBracket(checkedIds.slice(0, 16)),
+          playoff: createPlayoffBracket(format === 'playoff_only' ? checkedIds.slice(0, 8) : [])
         };
         appData.tournaments.push(newTour);
         selectedTournamentId = newTour.id;
-        showToast('Турнир создан! Заполнен только раунд 0:0');
+        showToast(`Турнир «${name}» создан!`);
       }
 
       saveAppData();
@@ -1913,24 +2268,24 @@
     function seedTournamentFromRanking(tourId) {
       const tour = appData.tournaments.find(t => t.id === tourId);
       if (!tour) return;
-      if (!confirm('Залить топ-16 команд из текущего рейтинга в раунд 0:0 и очистить следующие стадии?')) return;
-      const top16 = getSortedTeams().slice(0, 16).map(t => t.id);
+      if (!confirm('Залить топ-16 игроков из рейтинга в 0:0 и очистить следующие стадии?')) return;
+      const top16 = getSortedPlayers().slice(0, 16).map(p => p.id);
       tour.swiss = createEmptySwissBracket(top16);
       saveAppData();
-      showToast('Топ-16 команд залиты в 0:0');
+      showToast('Топ-16 игроков залиты в 0:0');
       render();
     }
 
     function resetSwissProgress(tourId) {
       const tour = appData.tournaments.find(t => t.id === tourId);
       if (!tour) return;
-      if (!confirm('Очистить все результаты и стадии 1:0, 0:1 и далее, оставив только команды в 0:0?')) return;
-      const current0Teams = [];
+      if (!confirm('Сбросить все результаты 1:0, 0:1 и далее, оставив только игроков в 0:0?')) return;
+      const current0Players = [];
       tour.swiss.r0_0.forEach(m => {
-        current0Teams.push(m.teamAId || null);
-        current0Teams.push(m.teamBId || null);
+        current0Players.push(m.playerAId || null);
+        current0Players.push(m.playerBId || null);
       });
-      tour.swiss = createEmptySwissBracket(current0Teams);
+      tour.swiss = createEmptySwissBracket(current0Players);
       saveAppData();
       showToast('Сетка сброшена до стартового раунда 0:0');
       render();
@@ -1947,262 +2302,296 @@
     }
 
     // =========================================================================
-    // 15. SWISS MATCH MODAL & STEP-BY-STEP ADVANCEMENT LOGIC
+    // 16. PLAYER MODAL (WITH TROPHY MANAGER + PC/URL IMAGE UPLOAD)
     // =========================================================================
-    const SWISS_TRANSITIONS = {
-      r0_0: { win: 'r1_0', loss: 'r0_1', label: '0:0' },
-      r1_0: { win: 'r2_0', loss: 'r1_1', label: '1:0' },
-      r0_1: { win: 'r1_1', loss: 'r0_2', label: '0:1' },
-      r2_0: { win: 'out3_0', loss: 'r2_1', label: '2:0' },
-      r1_1: { win: 'r2_1', loss: 'r1_2', label: '1:1' },
-      r0_2: { win: 'r1_2', loss: 'out0_3', label: '0:2' },
-      r2_1: { win: 'out3_1', loss: 'r2_2', label: '2:1' },
-      r1_2: { win: 'r2_2', loss: 'out1_3', label: '1:2' },
-      r2_2: { win: 'out3_2', loss: 'out2_3', label: '2:2' }
-    };
-
-    function placeTeamInNextSwissBucket(swiss, targetKey, teamId) {
-      if (!teamId || !swiss[targetKey]) return;
-      if (targetKey.startsWith('out')) {
-        if (swiss[targetKey].includes(teamId)) return;
-        const emptyIdx = swiss[targetKey].findIndex(x => x === null);
-        if (emptyIdx !== -1) swiss[targetKey][emptyIdx] = teamId;
-      } else {
-        const alreadyIn = swiss[targetKey].some(m => m.teamAId === teamId || m.teamBId === teamId);
-        if (alreadyIn) return;
-        for (const m of swiss[targetKey]) {
-          if (!m.teamAId) { m.teamAId = teamId; return; }
-          if (!m.teamBId) { m.teamBId = teamId; return; }
-        }
-      }
-    }
-
-    function openSwissMatchModal(tourId, stageKey, matchIdx) {
-      const tour = appData.tournaments.find(t => t.id === tourId);
-      if (!tour) return;
-      const m = tour.swiss[stageKey][matchIdx];
-      const stageInfo = SWISS_TRANSITIONS[stageKey];
-      const allTeams = getSortedTeams();
-
-      const tA = getTeamById(m.teamAId);
-      const tB = getTeamById(m.teamBId);
-
-      const renderBoardRows = () => {
-        return [1, 2, 3, 4].map(bNum => {
-          const existingBoard = (m.boards || []).find(b => b.board === bNum) || { result: bNum <= 2 ? '1-0' : '0.5-0.5', accA: 94.2, accB: 91.8 };
-          const pA = tA?.players?.[bNum - 1];
-          const pB = tB?.players?.[bNum - 1];
-          return `
-            <div class="grid grid-cols-12 gap-2 items-center bg-[#1b2025] px-2.5 py-1.5 rounded border border-[#323a42] text-xs">
-              <div class="col-span-1 font-bold text-[#929a9e]">#${bNum}</div>
-              <div class="col-span-4 truncate text-white font-medium">${pA ? escHtml(pA.nick) : 'Игрок A' + bNum}</div>
-              <div class="col-span-3">
-                <select id="sw-b-res-${bNum}" class="hltv-select !py-1 text-xs font-bold text-center" onchange="recalcSwissScoreFromBoards()">
-                  <option value="1-0" ${existingBoard.result === '1-0' ? 'selected' : ''}>1 - 0 (Победа A)</option>
-                  <option value="0.5-0.5" ${existingBoard.result === '0.5-0.5' ? 'selected' : ''}>½ - ½ (Ничья)</option>
-                  <option value="0-1" ${existingBoard.result === '0-1' ? 'selected' : ''}>0 - 1 (Победа B)</option>
-                </select>
-              </div>
-              <div class="col-span-4 truncate text-right text-white font-medium">${pB ? escHtml(pB.nick) : 'Игрок B' + bNum}</div>
-            </div>
-          `;
-        }).join('');
-      };
+    function openPlayerModal(playerId = null) {
+      const existing = playerId ? getPlayerById(playerId) : null;
+      const photoVal = existing ? existing.photo : avatarSvg('NEW');
+      const trophies = existing?.trophies || [];
 
       const body = `
-        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47]">
-          <div class="text-xs text-[#929a9e] mb-2">
-            Стадия <span class="text-white font-bold">${stageInfo.label}</span> • Победитель отправится в <span class="text-emerald-400 font-bold">${stageInfo.win.replace('r','').replace('out','').replace('_',' : ')}</span>, проигравший — в <span class="text-rose-400 font-bold">${stageInfo.loss.replace('r','').replace('out','').replace('_',' : ')}</span>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-4 flex flex-col items-center gap-2 bg-[#1e2328] p-3 rounded border border-[#363e47]">
+            <img id="ep-photo-prev" src="${escHtml(photoVal)}" class="w-28 h-28 rounded object-cover object-top bg-[#14181c] border border-[#3f4852]" />
+            <label class="hltv-btn w-full justify-center cursor-pointer">
+              📁 Фото с ПК
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'ep-photo', 'ep-photo-prev', 260)" />
+            </label>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Команда 1 (Слот A)</label>
-              <select id="sw-team-a" class="hltv-select" onchange="refreshSwissBoardsPreview('${tourId}', '${stageKey}', ${matchIdx})">
-                <option value="">-- Пусто (?) --</option>
-                ${allTeams.map(t => `<option value="${t.id}" ${m.teamAId === t.id ? 'selected' : ''}>${escHtml(t.name)} (${t.points} pts)</option>`).join('')}
+              <label class="block text-[11px] text-[#929a9e] mb-1">Никнейм игрока *</label>
+              <input id="ep-nick" class="hltv-input" value="${escHtml(existing?.nick || '')}" placeholder="Magnus" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Имя и фамилия</label>
+              <input id="ep-real" class="hltv-input" value="${escHtml(existing?.realName || '')}" placeholder="Magnus Carlsen" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Страна</label>
+              <select id="ep-country" class="hltv-select">
+                ${COUNTRIES.map(c => `<option value="${c.code}" ${(existing?.country || 'RU') === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-[11px] text-[#929a9e] mb-1">Команда 2 (Слот B)</label>
-              <select id="sw-team-b" class="hltv-select" onchange="refreshSwissBoardsPreview('${tourId}', '${stageKey}', ${matchIdx})">
-                <option value="">-- Пусто (?) --</option>
-                ${allTeams.map(t => `<option value="${t.id}" ${m.teamBId === t.id ? 'selected' : ''}>${escHtml(t.name)} (${t.points} pts)</option>`).join('')}
+              <label class="block text-[11px] text-[#929a9e] mb-1">Звание</label>
+              <select id="ep-title" class="hltv-select">
+                ${TITLES.map(t => `<option value="${t}" ${(existing?.title || 'GM') === t ? 'selected' : ''}>${t === 'NONE' ? 'Без звания' : t}</option>`).join('')}
               </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Очки рейтинга (ChessTV pts)</label>
+              <input id="ep-points" type="number" class="hltv-input" value="${existing?.points ?? 500}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">FIDE ELO</label>
+              <input id="ep-elo" type="number" class="hltv-input" value="${existing?.elo ?? 2650}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Rating 2.0 (авто или вручную)</label>
+              <input id="ep-r2" type="number" step="0.01" class="hltv-input" value="${existing?.rating2 ?? 1.10}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Точность ходов (%)</label>
+              <input id="ep-acc" type="number" step="0.1" class="hltv-input" value="${existing?.accuracy ?? 92.5}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Белыми (%)</label>
+              <input id="ep-ww" type="number" class="hltv-input" value="${existing?.whiteWin ?? 58}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#929a9e] mb-1">Винрейт Чёрными (%)</label>
+              <input id="ep-bw" type="number" class="hltv-input" value="${existing?.blackWin ?? 46}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-[#929a9e] mb-1">URL фото игрока (или загрузите с ПК слева)</label>
+              <input id="ep-photo" class="hltv-input text-xs" value="${escHtml(photoVal)}" oninput="syncPreviewFromUrl('ep-photo', 'ep-photo-prev')" />
             </div>
           </div>
         </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-bold uppercase text-[#929a9e]">Партии на 4 досках (автоподсчёт счёта матча)</h4>
-          </div>
-          <div id="sw-boards-container" class="space-y-1.5">
-            ${renderBoardRows()}
-          </div>
-        </div>
+        <!-- Player Trophies Section -->
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2.5">
+          <div class="text-xs font-bold text-white">Трофеи игрока (${trophies.length})</div>
+          ${trophies.length > 0 ? `
+            <div class="flex flex-wrap gap-2">
+              ${trophies.map(tr => `
+                <div class="flex items-center gap-2 bg-[#252b31] border border-[#3c4652] px-2.5 py-1.5 rounded text-xs">
+                  <img src="${escHtml(tr.icon)}" class="w-6 h-6 object-contain" />
+                  <span>${escHtml(tr.name)} (${escHtml(tr.year)})</span>
+                  ${tr.isWorldChamp ? `<span class="text-yellow-300 font-extrabold">★</span>` : ''}
+                  <button type="button" onclick="removeTrophyFromPlayer('${playerId}', '${tr.id}')" class="text-rose-400 hover:text-rose-200 font-bold ml-1">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="text-xs text-[#929a9e]">Трофеев пока нет.</div>`}
 
-        <div class="grid grid-cols-3 gap-3 bg-[#1e2328] p-3 rounded border border-[#363e47] items-center">
-          <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Команды 1</label>
-            <input id="sw-score-a" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreA : 2.5}" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Очки Команды 2</label>
-            <input id="sw-score-b" type="number" step="0.5" class="hltv-input font-bold text-center" value="${m.winnerId ? m.scoreB : 1.5}" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Статус / Победитель</label>
-            <select id="sw-winner-mode" class="hltv-select font-bold">
-              <option value="auto" selected>По счёту (Завершить матч)</option>
-              <option value="pending">Матч ещё не сыгран</option>
-            </select>
-          </div>
+          ${existing ? `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-[#323a43] items-center">
+              <input id="add-tr-name" class="hltv-input sm:col-span-5 !py-1 text-xs" placeholder="Название трофея / турнира" />
+              <input id="add-tr-year" class="hltv-input sm:col-span-2 !py-1 text-xs" value="2026" placeholder="Год" />
+              <label class="sm:col-span-3 flex items-center gap-1.5 text-xs text-yellow-300 font-bold cursor-pointer">
+                <input id="add-tr-world" type="checkbox" />
+                <span>★ ЧМ</span>
+              </label>
+              <button type="button" onclick="addManualTrophyToPlayer('${playerId}')" class="hltv-btn hltv-btn-success sm:col-span-2 !py-1 justify-center text-xs">+ Трофей</button>
+            </div>
+          ` : ''}
         </div>
       `;
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="saveSwissMatchResult('${tourId}', '${stageKey}', ${matchIdx})" class="hltv-btn hltv-btn-success">✓ Сохранить результат и продвинуть в сетке</button>
+        <button onclick="savePlayerForm('${playerId || ''}')" class="hltv-btn hltv-btn-primary">💾 Сохранить игрока</button>
       `;
 
-      openModal(`Матч сетки (${stageInfo.label}) — ${tour.name}`, body, footer);
+      openModal(existing ? `Редактирование игрока: ${existing.nick}` : 'Добавить нового игрока в рейтинг', body, footer, 'max-w-3xl');
     }
 
-    function recalcSwissScoreFromBoards() {
-      let sA = 0;
-      let sB = 0;
-      [1, 2, 3, 4].forEach(b => {
-        const val = document.getElementById(`sw-b-res-${b}`)?.value;
-        if (val === '1-0') sA += 1;
-        else if (val === '0-1') sB += 1;
-        else if (val === '0.5-0.5') { sA += 0.5; sB += 0.5; }
+    function addManualTrophyToPlayer(playerId) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      const name = document.getElementById('add-tr-name').value.trim();
+      if (!name) { showToast('Введите название трофея', true); return; }
+      const year = document.getElementById('add-tr-year').value.trim() || '2026';
+      const isWorldChamp = document.getElementById('add-tr-world').checked;
+
+      p.trophies = p.trophies || [];
+      p.trophies.push({
+        id: 'tr_' + Date.now(),
+        tournamentId: null,
+        name,
+        year,
+        isWorldChamp,
+        icon: trophyCupSvg(name.slice(0, 3), isWorldChamp ? '#facc15' : '#38bdf8', isWorldChamp ? '#b45309' : '#1d4ed8', isWorldChamp)
       });
-      const elA = document.getElementById('sw-score-a');
-      const elB = document.getElementById('sw-score-b');
-      if (elA) elA.value = sA;
-      if (elB) elB.value = sB;
+      saveAppData();
+      openPlayerModal(playerId);
+      showToast('Трофей добавлен игроку');
     }
 
-    function refreshSwissBoardsPreview(tourId, stageKey, matchIdx) {
-      const tour = appData.tournaments.find(t => t.id === tourId);
-      if (!tour) return;
-      const m = tour.swiss[stageKey][matchIdx];
-      m.teamAId = document.getElementById('sw-team-a').value || null;
-      m.teamBId = document.getElementById('sw-team-b').value || null;
-      openSwissMatchModal(tourId, stageKey, matchIdx);
+    function removeTrophyFromPlayer(playerId, trophyId) {
+      const p = getPlayerById(playerId);
+      if (!p) return;
+      p.trophies = (p.trophies || []).filter(t => t.id !== trophyId);
+      saveAppData();
+      openPlayerModal(playerId);
+      showToast('Трофей удалён');
     }
 
-    function saveSwissMatchResult(tourId, stageKey, matchIdx) {
-      const tour = appData.tournaments.find(t => t.id === tourId);
-      if (!tour) return;
-      const m = tour.swiss[stageKey][matchIdx];
-      const stageInfo = SWISS_TRANSITIONS[stageKey];
-
-      const teamAId = document.getElementById('sw-team-a').value || null;
-      const teamBId = document.getElementById('sw-team-b').value || null;
-      const scoreA = Number(document.getElementById('sw-score-a').value) || 0;
-      const scoreB = Number(document.getElementById('sw-score-b').value) || 0;
-      const mode = document.getElementById('sw-winner-mode').value;
-
-      m.teamAId = teamAId;
-      m.teamBId = teamBId;
-
-      if (mode === 'pending' || !teamAId || !teamBId) {
-        m.scoreA = 0;
-        m.scoreB = 0;
-        m.winnerId = null;
-        saveAppData();
-        closeModal();
-        render();
-        showToast('Слоты команд в матче обновлены');
+    function savePlayerForm(playerId) {
+      const nick = document.getElementById('ep-nick').value.trim();
+      if (!nick) {
+        showToast('Введите никнейм игрока!', true);
         return;
       }
 
-      if (scoreA === scoreB) {
-        showToast('В швейцарской сетке должен быть победитель (добавьте тай-брейк, например 2.5 : 1.5)!', true);
-        return;
-      }
-
-      const winnerId = scoreA > scoreB ? teamAId : teamBId;
-      const loserId = scoreA > scoreB ? teamBId : teamAId;
-
-      const tA = getTeamById(teamAId);
-      const tB = getTeamById(teamBId);
-
-      const boards = [1, 2, 3, 4].map(bNum => ({
-        board: bNum,
-        playerAId: tA?.players?.[bNum - 1]?.id || null,
-        playerBId: tB?.players?.[bNum - 1]?.id || null,
-        result: document.getElementById(`sw-b-res-${bNum}`).value,
-        moves: 35 + bNum * 4,
-        accA: Number((92 + Math.random() * 5).toFixed(1)),
-        accB: Number((90 + Math.random() * 5).toFixed(1))
-      }));
-
-      m.scoreA = scoreA;
-      m.scoreB = scoreB;
-      m.winnerId = winnerId;
-      m.boards = boards;
-
-      placeTeamInNextSwissBucket(tour.swiss, stageInfo.win, winnerId);
-      placeTeamInNextSwissBucket(tour.swiss, stageInfo.loss, loserId);
-
-      const histId = `sw_${tour.id}_${stageKey}_${matchIdx}`;
-      const existingHistIdx = appData.matches.findIndex(hm => hm.id === histId);
-      const matchRecord = {
-        id: histId,
-        tournamentId: tour.id,
-        tournamentName: tour.name,
-        stage: stageInfo.label,
-        date: new Date().toISOString().slice(0, 10),
-        teamAId,
-        teamBId,
-        scoreA,
-        scoreB,
-        boards
+      const existing = playerId ? getPlayerById(playerId) : null;
+      const playerObj = {
+        id: playerId || ('pl_' + Date.now()),
+        nick,
+        realName: document.getElementById('ep-real').value.trim(),
+        country: document.getElementById('ep-country').value,
+        title: document.getElementById('ep-title').value,
+        points: Number(document.getElementById('ep-points').value) || 0,
+        rankDelta: existing?.rankDelta ?? 0,
+        elo: Number(document.getElementById('ep-elo').value) || 2500,
+        rating2: Number(document.getElementById('ep-r2').value) || 1.05,
+        accuracy: Number(document.getElementById('ep-acc').value) || 90,
+        games: existing?.games ?? 0,
+        wins: existing?.wins ?? 0,
+        draws: existing?.draws ?? 0,
+        losses: existing?.losses ?? 0,
+        whiteWin: Number(document.getElementById('ep-ww').value) || 55,
+        blackWin: Number(document.getElementById('ep-bw').value) || 45,
+        club: existing?.club || '',
+        photo: document.getElementById('ep-photo').value.trim() || avatarSvg(nick),
+        trophies: existing?.trophies || []
       };
-      if (existingHistIdx !== -1) appData.matches[existingHistIdx] = matchRecord;
-      else appData.matches.push(matchRecord);
 
-      const winTeam = getTeamById(winnerId);
-      if (winTeam) winTeam.points = (winTeam.points || 0) + 12;
+      if (existing) {
+        const idx = appData.players.findIndex(p => p.id === playerId);
+        if (idx !== -1) appData.players[idx] = playerObj;
+        showToast(`Игрок ${nick} обновлён`);
+      } else {
+        appData.players.push(playerObj);
+        expandedPlayerIds.add(playerObj.id);
+        showToast(`Игрок ${nick} добавлен в рейтинг`);
+      }
 
       saveAppData();
       closeModal();
       render();
-      showToast(`Победа ${winTeam?.name || ''}! Команда продвинута в ${stageInfo.win.replace('r','').replace('out','').replace('_',':')}`);
+    }
+
+    function deletePlayer(playerId, redirectAfter = false) {
+      const pl = getPlayerById(playerId);
+      if (!pl) return;
+      if (!confirm(`Удалить игрока «${pl.nick}» из рейтинга?`)) return;
+
+      appData.players = appData.players.filter(p => p.id !== playerId);
+      saveAppData();
+      showToast(`Игрок ${pl.nick} удалён`);
+      if (redirectAfter) navigate('ranking');
+      else render();
     }
 
     // =========================================================================
-    // 16. STANDALONE MATCH MODAL & BOARD DETAILS MODAL
+    // 17. MATCHES 1v1 PAGE & MODALS
     // =========================================================================
-    function openAddStandaloneMatchModal(preselectedTeamAId = null) {
-      const teams = getSortedTeams();
-      if (teams.length < 2) {
-        showToast('Добавьте минимум 2 команды в рейтинг!', true);
+    function renderMatchesPage() {
+      const matches = [...appData.matches].reverse();
+      return `
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h1 class="text-xl font-extrabold text-white">Результаты матчей 1 на 1 и статистика партий</h1>
+            <p class="text-xs text-[#929a9e]">Все сыгранные личные встречи между шахматистами</p>
+          </div>
+          <button onclick="openAddStandaloneMatchModal()" class="hltv-btn hltv-btn-primary">+ Добавить матч 1v1</button>
+        </div>
+        <div class="hltv-card p-4">
+          ${renderMatchesTable(matches)}
+        </div>
+      `;
+    }
+
+    function renderMatchesTable(matches) {
+      if (!matches || matches.length === 0) {
+        return `<p class="text-xs text-[#929a9e] py-3">Матчей пока нет.</p>`;
+      }
+
+      return `
+        <div class="space-y-2">
+          ${matches.map(m => {
+            const pA = getPlayerById(m.playerAId);
+            const pB = getPlayerById(m.playerBId);
+            const aWon = Number(m.scoreA) > Number(m.scoreB);
+            const bWon = Number(m.scoreB) > Number(m.scoreA);
+
+            return `
+              <div class="bg-[#1e2328] border border-[#343c45] hover:border-[#4b5663] rounded px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-3 text-xs text-[#929a9e]">
+                  <span class="w-20 shrink-0">${escHtml(m.date)}</span>
+                  <span class="bg-[#282f37] px-2 py-0.5 rounded text-[11px] font-semibold text-[#cbd5e1]">${escHtml(m.tournamentName || 'Матч 1v1')}</span>
+                  ${m.stage ? `<span class="text-[11px] text-[#4c8bf5] font-bold">${escHtml(m.stage)}</span>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-3">
+                  <div class="flex items-center gap-2 cursor-pointer" onclick="${pA ? `navigate('player', '${pA.id}')` : ''}">
+                    <span class="font-bold text-xs ${aWon ? 'text-white' : 'text-[#929a9e]'}">${pA ? `${getFlag(pA.country)} ${escHtml(pA.nick)}` : 'Игрок 1'}</span>
+                    ${pA ? `<img src="${escHtml(pA.photo)}" class="w-6 h-6 rounded-full object-cover object-top" />` : ''}
+                  </div>
+
+                  <div class="bg-[#14171a] border border-[#38414a] px-2.5 py-1 rounded text-xs font-extrabold">
+                    <span class="${aWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreA}</span>
+                    <span class="text-[#64748b] mx-1">:</span>
+                    <span class="${bWon ? 'text-emerald-400' : 'text-[#cbd5e1]'}">${m.scoreB}</span>
+                  </div>
+
+                  <div class="flex items-center gap-2 cursor-pointer" onclick="${pB ? `navigate('player', '${pB.id}')` : ''}">
+                    ${pB ? `<img src="${escHtml(pB.photo)}" class="w-6 h-6 rounded-full object-cover object-top" />` : ''}
+                    <span class="font-bold text-xs ${bWon ? 'text-white' : 'text-[#929a9e]'}">${pB ? `${escHtml(pB.nick)} ${getFlag(pB.country)}` : 'Игрок 2'}</span>
+                  </div>
+
+                  <div class="flex items-center gap-1 ml-2">
+                    <button onclick="openMatchDetailsModal('${m.id}')" class="hltv-btn !py-1 !px-2 text-[11px]">Партии</button>
+                    <button onclick="deleteMatch('${m.id}')" class="hltv-btn hltv-btn-danger !py-1 !px-2 text-[11px]" title="Удалить матч">🗑</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openAddStandaloneMatchModal(preselectedPlayerAId = null) {
+      const players = getSortedPlayers();
+      if (players.length < 2) {
+        showToast('Добавьте минимум 2 игроков в рейтинг!', true);
         return;
       }
-      const tAId = preselectedTeamAId || teams[0].id;
-      const tBId = teams.find(t => t.id !== tAId)?.id || teams[1].id;
+      const pAId = preselectedPlayerAId || players[0].id;
+      const pBId = players.find(p => p.id !== pAId)?.id || players[1].id;
 
       const body = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Команда 1</label>
-            <select id="sm-team-a" class="hltv-select">
-              ${teams.map(t => `<option value="${t.id}" ${t.id === tAId ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
+            <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 1</label>
+            <select id="sm-pl-a" class="hltv-select">
+              ${players.map(p => `<option value="${p.id}" ${p.id === pAId ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)}</option>`).join('')}
             </select>
           </div>
           <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Команда 2</label>
-            <select id="sm-team-b" class="hltv-select">
-              ${teams.map(t => `<option value="${t.id}" ${t.id === tBId ? 'selected' : ''}>${escHtml(t.name)}</option>`).join('')}
+            <label class="block text-[11px] text-[#929a9e] mb-1">Игрок 2</label>
+            <select id="sm-pl-b" class="hltv-select">
+              ${players.map(p => `<option value="${p.id}" ${p.id === pBId ? 'selected' : ''}>${getFlag(p.country)} ${escHtml(p.nick)}</option>`).join('')}
             </select>
           </div>
           <div>
-            <label class="block text-[11px] text-[#929a9e] mb-1">Турнир / Лига</label>
-            <input id="sm-tour" class="hltv-input" value="${escHtml(appData.tournaments[0]?.name || 'ChessTV Pro League')}" />
+            <label class="block text-[11px] text-[#929a9e] mb-1">Турнир / Серия</label>
+            <input id="sm-tour" class="hltv-input" value="${escHtml(appData.tournaments[0]?.name || 'ChessTV 1v1 Series')}" />
           </div>
           <div>
             <label class="block text-[11px] text-[#929a9e] mb-1">Дата</label>
@@ -2211,14 +2600,14 @@
         </div>
 
         <div class="space-y-1.5">
-          <div class="text-xs font-bold text-[#929a9e]">Результаты по 4 доскам:</div>
-          ${[1, 2, 3, 4].map(b => `
+          <div class="text-xs font-bold text-[#929a9e]">Результаты партий матча (рейтинг и очки пересчитаются сами):</div>
+          ${[1, 2, 3, 4].map(g => `
             <div class="flex items-center justify-between bg-[#1e2328] px-3 py-1.5 rounded border border-[#343c45] text-xs">
-              <span class="font-bold text-[#929a9e]">Доска #${b}</span>
-              <select id="sm-b-${b}" class="hltv-select !w-48 !py-1">
-                <option value="1-0" ${b <= 2 ? 'selected' : ''}>1 - 0 (Победа Команды 1)</option>
-                <option value="0.5-0.5" ${b === 3 ? 'selected' : ''}>½ - ½ (Ничья)</option>
-                <option value="0-1" ${b === 4 ? 'selected' : ''}>0 - 1 (Победа Команды 2)</option>
+              <span class="font-bold text-[#929a9e]">Партия #${g}</span>
+              <select id="sm-g-${g}" class="hltv-select !w-52 !py-1">
+                <option value="1-0" ${g <= 2 ? 'selected' : ''}>1 - 0 (Победа Игрока 1)</option>
+                <option value="0.5-0.5" ${g === 3 ? 'selected' : ''}>½ - ½ (Ничья)</option>
+                <option value="0-1" ${g === 4 ? 'selected' : ''}>0 - 1 (Победа Игрока 2)</option>
               </select>
             </div>
           `).join('')}
@@ -2227,109 +2616,100 @@
 
       const footer = `
         <button onclick="closeModal()" class="hltv-btn">Отмена</button>
-        <button onclick="saveStandaloneMatch()" class="hltv-btn hltv-btn-primary">💾 Сохранить матч</button>
+        <button onclick="saveStandaloneMatch()" class="hltv-btn hltv-btn-primary">💾 Сохранить и пересчитать рейтинг</button>
       `;
 
-      openModal('Добавить результат матча', body, footer);
+      openModal('Добавить матч 1 на 1', body, footer);
     }
 
     function saveStandaloneMatch() {
-      const teamAId = document.getElementById('sm-team-a').value;
-      const teamBId = document.getElementById('sm-team-b').value;
-      if (teamAId === teamBId) {
-        showToast('Выберите две разные команды!', true);
+      const playerAId = document.getElementById('sm-pl-a').value;
+      const playerBId = document.getElementById('sm-pl-b').value;
+      if (playerAId === playerBId) {
+        showToast('Выберите двух разных игроков!', true);
         return;
       }
-      const tA = getTeamById(teamAId);
-      const tB = getTeamById(teamBId);
-      let scoreA = 0;
-      let scoreB = 0;
-      const boards = [1, 2, 3, 4].map(b => {
-        const res = document.getElementById(`sm-b-${b}`).value;
+
+      let scoreA = 0, scoreB = 0;
+      const games = [1, 2, 3, 4].map(g => {
+        const res = document.getElementById(`sm-g-${g}`).value;
         if (res === '1-0') scoreA += 1;
         else if (res === '0-1') scoreB += 1;
         else { scoreA += 0.5; scoreB += 0.5; }
         return {
-          board: b,
-          playerAId: tA?.players?.[b - 1]?.id || null,
-          playerBId: tB?.players?.[b - 1]?.id || null,
+          gameNum: g,
           result: res,
-          moves: 40 + b * 3,
-          accA: 94.1,
-          accB: 91.7
+          moves: 38 + g * 4,
+          accA: Number((93 + Math.random() * 4).toFixed(1)),
+          accB: Number((91 + Math.random() * 4).toFixed(1))
         };
       });
 
       appData.matches.push({
         id: 'm_' + Date.now(),
         tournamentId: null,
-        tournamentName: document.getElementById('sm-tour').value.trim() || 'ChessTV Match',
-        stage: '',
+        tournamentName: document.getElementById('sm-tour').value.trim() || 'ChessTV 1v1',
+        stage: '1v1',
         date: document.getElementById('sm-date').value,
-        teamAId,
-        teamBId,
+        playerAId,
+        playerBId,
         scoreA,
         scoreB,
-        boards
+        games
       });
 
-      if (scoreA > scoreB && tA) tA.points += 10;
-      else if (scoreB > scoreA && tB) tB.points += 10;
+      applyMatchStatsToPlayers(playerAId, playerBId, scoreA, scoreB, games, 15);
 
       saveAppData();
       closeModal();
       render();
-      showToast('Матч добавлен в статистику');
+      showToast('Матч добавлен, Rating 2.0 и очки пересчитаны');
     }
 
     function openMatchDetailsModal(matchId) {
       const m = appData.matches.find(x => x.id === matchId);
       if (!m) return;
-      const tA = getTeamById(m.teamAId);
-      const tB = getTeamById(m.teamBId);
+      const pA = getPlayerById(m.playerAId);
+      const pB = getPlayerById(m.playerBId);
 
       const body = `
         <div class="flex items-center justify-between bg-[#1e2328] p-3.5 rounded border border-[#363e47]">
           <div class="flex items-center gap-2.5">
-            ${tA ? `<img src="${escHtml(tA.logo)}" class="w-9 h-9 object-contain" />` : ''}
-            <span class="font-extrabold text-sm text-white">${tA ? escHtml(tA.name) : 'Команда A'}</span>
+            ${pA ? `<img src="${escHtml(pA.photo)}" class="w-9 h-9 rounded-full object-cover object-top" />` : ''}
+            <span class="font-extrabold text-sm text-white">${pA ? escHtml(pA.nick) : 'Игрок 1'}</span>
           </div>
           <div class="text-lg font-black text-white bg-[#14171a] px-3 py-1 rounded border border-[#3f4852]">
             ${m.scoreA} : ${m.scoreB}
           </div>
           <div class="flex items-center gap-2.5">
-            <span class="font-extrabold text-sm text-white">${tB ? escHtml(tB.name) : 'Команда B'}</span>
-            ${tB ? `<img src="${escHtml(tB.logo)}" class="w-9 h-9 object-contain" />` : ''}
+            <span class="font-extrabold text-sm text-white">${pB ? escHtml(pB.nick) : 'Игрок 2'}</span>
+            ${pB ? `<img src="${escHtml(pB.photo)}" class="w-9 h-9 rounded-full object-cover object-top" />` : ''}
           </div>
         </div>
 
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="bg-[#1f2429] border-b border-[#363e47] text-[#929a9e]">
-              <th class="py-2 px-2.5">Доска</th>
-              <th class="py-2 px-2.5">Белые / Игрок 1</th>
+              <th class="py-2 px-2.5">Партия</th>
+              <th class="py-2 px-2.5">Игрок 1</th>
               <th class="py-2 px-2.5 text-center">Счёт</th>
-              <th class="py-2 px-2.5 text-right">Чёрные / Игрок 2</th>
+              <th class="py-2 px-2.5 text-right">Игрок 2</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#303841]">
-            ${(m.boards || []).map(b => {
-              const pA = getPlayerById(b.playerAId)?.player;
-              const pB = getPlayerById(b.playerBId)?.player;
-              return `
-                <tr>
-                  <td class="py-2 px-2.5 font-bold text-[#929a9e]">#${b.board}</td>
-                  <td class="py-2 px-2.5 font-semibold text-white">${pA ? `${getFlag(pA.country)} ${escHtml(pA.nick)}` : 'Игрок A'} <span class="text-[10px] text-[#929a9e]">(${b.accA || 93}%)</span></td>
-                  <td class="py-2 px-2.5 text-center font-extrabold text-amber-300">${escHtml(b.result)}</td>
-                  <td class="py-2 px-2.5 text-right font-semibold text-white"><span class="text-[10px] text-[#929a9e]">(${b.accB || 91}%)</span> ${pB ? `${escHtml(pB.nick)} ${getFlag(pB.country)}` : 'Игрок B'}</td>
-                </tr>
-              `;
-            }).join('')}
+            ${(m.games || []).map(g => `
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-[#929a9e]">#${g.gameNum}</td>
+                <td class="py-2 px-2.5 font-semibold text-white">${pA ? escHtml(pA.nick) : 'Игрок 1'} <span class="text-[10px] text-emerald-400">(${g.accA || 93}%)</span></td>
+                <td class="py-2 px-2.5 text-center font-extrabold text-amber-300">${escHtml(g.result)}</td>
+                <td class="py-2 px-2.5 text-right font-semibold text-white"><span class="text-[10px] text-emerald-400">(${g.accB || 91}%)</span> ${pB ? escHtml(pB.nick) : 'Игрок 2'}</td>
+              </tr>
+            `).join('')}
           </tbody>
         </table>
       `;
 
-      openModal(`Статистика матча по доскам • ${m.tournamentName}`, body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
+      openModal(`Детали матча • ${m.tournamentName}`, body, `<button onclick="closeModal()" class="hltv-btn">Закрыть</button>`);
     }
 
     function deleteMatch(matchId) {
@@ -2341,13 +2721,26 @@
     }
 
     // =========================================================================
-    // 17. LOCAL STORAGE BACKUP & RESET MODAL
+    // 18. MODAL & LOCAL STORAGE BACKUP
     // =========================================================================
+    function openModal(title, bodyHtml, footerHtml, maxWidthClass = 'max-w-2xl') {
+      const box = document.getElementById('modal-box');
+      box.className = `bg-[#252b31] border border-[#424c57] rounded-md shadow-2xl w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden my-auto`;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
     function openStorageModal() {
       const body = `
         <div class="bg-[#1e2328] p-3.5 rounded border border-[#363e47] space-y-2.5">
           <div class="text-xs font-bold text-emerald-400">✓ Автосохранение в браузере (LocalStorage) активно</div>
-          <p class="text-xs text-[#929a9e]">Все добавленные и отредактированные команды, игроки, картинки, матчи и турнирные сетки хранятся локально в вашем браузере и не пропадают после обновления страницы.</p>
+          <p class="text-xs text-[#929a9e]">Все игроки, трофеи, рейтинги, матчи 1v1 и турнирные сетки сохраняются локально после обновления страницы.</p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="downloadJsonBackup()" class="hltv-btn hltv-btn-primary">⬇ Скачать бэкап (.json)</button>
             <label class="hltv-btn cursor-pointer">
@@ -2367,7 +2760,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `chesstv-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `chesstv-players-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2379,12 +2772,12 @@
       reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.teams)) throw new Error('Неверный формат');
+          if (!parsed || !Array.isArray(parsed.players)) throw new Error('Неверный формат');
           appData = parsed;
           saveAppData();
           closeModal();
           render();
-          showToast('База данных успешно восстановлена из файла!');
+          showToast('База игроков восстановлена из файла!');
         } catch (err) {
           showToast('Ошибка чтения JSON файла', true);
         }
@@ -2393,7 +2786,7 @@
     }
 
     function resetAllToDefault() {
-      if (!confirm('Сбросить все команды, игроков и турниры к начальным демо-данным?')) return;
+      if (!confirm('Сбросить всех игроков, трофеи и турниры к начальным демо-данным?')) return;
       appData = createInitialData();
       saveAppData();
       closeModal();
