@@ -348,6 +348,13 @@
       background-color: rgba(10, 12, 15, 0.82);
       backdrop-filter: blur(2px);
     }
+
+    .live-coach-box {
+      background: linear-gradient(180deg, #1b222c 0%, #161b22 100%);
+      border: 1px solid #3b82f6;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(59, 130, 246, 0.18);
+    }
   </style>
 </head>
 <body>
@@ -366,6 +373,7 @@
           <button onclick="navigate('stats')" id="nav-stats" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Статистика</button>
           <button onclick="navigate('tournaments')" id="nav-tournaments" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Турниры</button>
           <button onclick="navigate('matches')" id="nav-matches" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Матчи 1v1</button>
+          <button onclick="navigate('my_match')" id="nav-my_match" class="nav-tab h-full px-4 border-b-2 border-transparent text-[#b8c0c8] hover:text-white hover:bg-[#363e47] transition">Мой профиль и матч</button>
         </nav>
       </div>
 
@@ -398,7 +406,8 @@
       <button onclick="navigate('ranking')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Рейтинг</button>
       <button onclick="navigate('stats')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Статистика</button>
       <button onclick="navigate('tournaments')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Турниры</button>
-      <button onclick="navigate('matches')" class="flex-1 py-2 text-center">Матчи</button>
+      <button onclick="navigate('matches')" class="flex-1 py-2 text-center border-r border-[#3a424b]">Матчи</button>
+      <button onclick="navigate('my_match')" class="flex-1 py-2 text-center text-sky-300 font-bold">Мой матч</button>
     </div>
   </header>
 
@@ -794,12 +803,7 @@
           playerBId: 'pl_2',
           scoreA: 2.5,
           scoreB: 1.5,
-          pgn: '[Event "PGL Chess Major Singapore 2026"]
-[White "Magnus"]
-[Black "Hikaru"]
-[Result "1-0"]
-
-1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5 15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. Nf1 Rfe8 19. Ng3 Bf8 20. Bg5 Be7 21. Nf5 Bxf5 22. exf5 1-0',
+          pgn: '[Event "PGL Chess Major Singapore 2026"]\n[White "Magnus"]\n[Black "Hikaru"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5 15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. Nf1 Rfe8 19. Ng3 Bf8 20. Bg5 Be7 21. Nf5 Bxf5 22. exf5 1-0',
           games: [
             { gameNum: 1, result: '1-0', moves: 44 },
             { gameNum: 2, result: '0.5-0.5', moves: 38 },
@@ -812,6 +816,32 @@
       const defaultSwiss = createEmptySwissBracket(seedPlayers.slice(0, 16).map(p => p.id));
 
       const data = {
+        myProfile: {
+          nick: 'nar1',
+          realName: 'Мой профиль',
+          country: 'RU',
+          elo: 1850,
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          photo: avatarSvg('N1', '#2563eb', '#ffffff')
+        },
+        myMatchSession: {
+          active: false,
+          opponentType: 'top_player',
+          opponentPlayerId: 'pl_1',
+          botName: 'Stockfish-Lite',
+          botElo: 2400,
+          userColor: 'white',
+          kFactor: 32,
+          hintSettings: {
+            enabled: true,
+            openingBook: true,
+            tacticsAlert: true,
+            evalBar: true,
+            antiBlunder: true
+          }
+        },
         players: seedPlayers,
         matches: sampleMatches,
         tournaments: [
@@ -953,6 +983,37 @@
             appData = parsed;
             if (!appData.matches) appData.matches = [];
             if (!appData.tournaments) appData.tournaments = [];
+            if (!appData.myProfile) {
+              appData.myProfile = {
+                nick: 'nar1',
+                realName: 'Мой профиль',
+                country: 'RU',
+                elo: 1850,
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                photo: avatarSvg('N1', '#2563eb', '#ffffff')
+              };
+            }
+            if (typeof appData.myProfile.elo !== 'number') appData.myProfile.elo = Number(appData.myProfile.elo) || 1850;
+            if (!appData.myMatchSession) {
+              appData.myMatchSession = {
+                active: false,
+                opponentType: 'top_player',
+                opponentPlayerId: appData.players[0]?.id || 'pl_1',
+                botName: 'Stockfish-Lite',
+                botElo: 2400,
+                userColor: 'white',
+                kFactor: 32,
+                hintSettings: {
+                  enabled: true,
+                  openingBook: true,
+                  tacticsAlert: true,
+                  evalBar: true,
+                  antiBlunder: true
+                }
+              };
+            }
             appData.players.forEach(p => {
               if (!Array.isArray(p.trophies)) p.trophies = [];
               if (typeof p.basePoints !== 'number') p.basePoints = Number(p.points || 600);
@@ -1198,6 +1259,7 @@
       else if (route.page === 'stats') root.innerHTML = renderStatsLeaderboardPage();
       else if (route.page === 'tournaments') root.innerHTML = renderTournamentsPage();
       else if (route.page === 'matches') root.innerHTML = renderMatchesPage();
+      else if (route.page === 'my_match') root.innerHTML = renderMyProfileAndMatchPage();
     }
 
     // =========================================================================
@@ -3161,8 +3223,516 @@
     }
 
     // =========================================================================
-    // INIT
+    // 20. MY PROFILE, MATCH REGISTRATION & LIVE HINT OVERLAY (ELO BY OPPONENT)
     // =========================================================================
+    function calculateEloDelta(myElo, oppElo, actualScore, kFactor = 32) {
+      const mElo = Number(myElo) || 1500;
+      const oElo = Number(oppElo) || 1500;
+      const k = Number(kFactor) || 32;
+      const expectedScore = 1 / (1 + Math.pow(10, (oElo - mElo) / 400));
+      const delta = Math.round(k * (actualScore - expectedScore));
+      return {
+        delta,
+        expectedScore,
+        expectedPct: Math.round(expectedScore * 100)
+      };
+    }
+
+    function getActiveOpponentInfo(session) {
+      if (session.opponentType === 'bot') {
+        const botElo = Math.max(400, Math.min(3600, Number(session.botElo) || 2200));
+        return {
+          type: 'bot',
+          id: null,
+          name: (session.botName || 'Bot').trim() || 'Bot',
+          elo: botElo,
+          badge: '🤖 Бот',
+          photo: avatarSvg('BOT', '#4338ca', '#e0e7ff')
+        };
+      }
+
+      const sorted = getSortedPlayers();
+      const opp = getPlayerById(session.opponentPlayerId) || sorted[0] || appData.players[0];
+      if (!opp) {
+        return {
+          type: 'bot',
+          id: null,
+          name: 'Bot 2000',
+          elo: 2000,
+          badge: '🤖 Бот',
+          photo: avatarSvg('BOT', '#4338ca', '#e0e7ff')
+        };
+      }
+      const rank = sorted.findIndex(p => p.id === opp.id) + 1;
+      return {
+        type: 'top_player',
+        id: opp.id,
+        name: `${opp.nick} (#${rank || 1})`,
+        elo: Number(opp.elo) || 2750,
+        badge: `🏆 Топ рейтинга #${rank || 1}`,
+        photo: opp.photo
+      };
+    }
+
+    function renderMyProfileAndMatchPage() {
+      const prof = appData.myProfile;
+      const sess = appData.myMatchSession;
+      const hints = sess.hintSettings || {
+        enabled: true,
+        openingBook: true,
+        tacticsAlert: true,
+        evalBar: true,
+        antiBlunder: true
+      };
+
+      const sortedPlayers = getSortedPlayers();
+      const opp = getActiveOpponentInfo(sess);
+      const kFactor = Number(sess.kFactor) || 32;
+
+      const winCalc = calculateEloDelta(prof.elo, opp.elo, 1, kFactor);
+      const drawCalc = calculateEloDelta(prof.elo, opp.elo, 0.5, kFactor);
+      const lossCalc = calculateEloDelta(prof.elo, opp.elo, 0, kFactor);
+
+      const fmtDelta = (d) => (d >= 0 ? `+${d}` : `${d}`);
+      const deltaClass = (d) => (d > 0 ? 'text-emerald-400' : d < 0 ? 'text-rose-400' : 'text-[#cbd5e1]');
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white">Мой профиль и регистрация матча</h1>
+            <p class="text-xs text-[#929a9e]">
+              Настройте свой ник, аватарку и ELO, выберите бота с любым ELO или игрока из топа рейтинга — прибавка/потеря ELO считается от силы соперника
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs bg-[#1e2328] border border-sky-500/40 text-sky-300 px-3 py-1.5 rounded font-bold">
+              Твоё ELO: ${prof.elo}
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+          <!-- LEFT: MY PROFILE CARD & EDITOR -->
+          <div class="lg:col-span-5 hltv-card p-4 space-y-4">
+            <div class="flex items-center gap-3.5 pb-3 border-b border-[#363e47]">
+              <img id="mp-avatar-prev" src="${escHtml(prof.photo)}" class="w-20 h-20 rounded-md object-cover object-top bg-[#171b20] border border-[#45505c] shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">${getFlag(prof.country)}</span>
+                  <span class="text-lg font-extrabold text-white truncate">${escHtml(prof.nick)}</span>
+                </div>
+                <div class="text-xs text-[#929a9e] mt-0.5">${escHtml(prof.realName || 'Игрок ChessTV')}</div>
+                <div class="flex items-center gap-2 mt-2 flex-wrap">
+                  <span class="bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-extrabold px-2 py-0.5 rounded">ELO ${prof.elo}</span>
+                  <span class="bg-[#1b2025] border border-[#323a42] text-[11px] text-[#cbd5e1] px-2 py-0.5 rounded">
+                    W:${prof.wins || 0} / D:${prof.draws || 0} / L:${prof.losses || 0}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Твой ник</label>
+                <input id="mp-nick" class="hltv-input" value="${escHtml(prof.nick)}" placeholder="nar1" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Твоё ELO</label>
+                <input id="mp-elo" type="number" min="100" max="3600" class="hltv-input font-bold text-amber-300" value="${prof.elo}" oninput="previewMyMatchElo()" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Страна</label>
+                <select id="mp-country" class="hltv-select">
+                  ${COUNTRIES.map(c => `<option value="${c.code}" ${prof.country === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Имя / подпись</label>
+                <input id="mp-real" class="hltv-input" value="${escHtml(prof.realName || '')}" placeholder="Например: nar1" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-[#929a9e] mb-1">Аватарка (URL или загрузить с ПК)</label>
+                <div class="flex gap-2">
+                  <input id="mp-photo" class="hltv-input text-xs flex-1" value="${escHtml(prof.photo)}" oninput="syncPreviewFromUrl('mp-photo', 'mp-avatar-prev')" />
+                  <label class="hltv-btn cursor-pointer shrink-0">
+                    📁 Файл
+                    <input type="file" accept="image/*" class="hidden" onchange="handleImageFileUpload(this, 'mp-photo', 'mp-avatar-prev', 260)" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="saveMyProfileSettings()" class="hltv-btn hltv-btn-primary w-full justify-center">
+              💾 Сохранить мой профиль
+            </button>
+          </div>
+
+          <!-- RIGHT: MATCH REGISTRATION & LIVE HINT WINDOW -->
+          <div class="lg:col-span-7 hltv-card p-4 space-y-4">
+            <div class="flex items-center justify-between border-b border-[#363e47] pb-2.5">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Регистрация матча и окошко подсказок во время игры</h2>
+                <p class="text-[11px] text-[#929a9e]">Чем сильнее соперник по ELO — тем больше ELO дадут за победу и меньше снимут за поражение</p>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded ${sess.active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-[#1b2025] text-[#929a9e] border border-[#343c45]'}">
+                ${sess.active ? '● Матч идёт' : '○ Подготовка'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Тип соперника</label>
+                <select id="mr-opp-type" class="hltv-select font-bold" onchange="onMatchSetupChanged()">
+                  <option value="top_player" ${sess.opponentType === 'top_player' ? 'selected' : ''}>🏆 Игрок из топа рейтинга</option>
+                  <option value="bot" ${sess.opponentType === 'bot' ? 'selected' : ''}>🤖 Бот (свой ELO)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Твой цвет фигур</label>
+                <select id="mr-color" class="hltv-select" onchange="onMatchSetupChanged()">
+                  <option value="white" ${sess.userColor === 'white' ? 'selected' : ''}>♔ Белые</option>
+                  <option value="black" ${sess.userColor === 'black' ? 'selected' : ''}>♚ Чёрные</option>
+                </select>
+              </div>
+
+              <div id="mr-top-wrap" class="sm:col-span-2 ${sess.opponentType === 'top_player' ? '' : 'hidden'}">
+                <label class="block text-[11px] text-[#929a9e] mb-1">Выбор соперника из мирового рейтинга</label>
+                <select id="mr-top-player" class="hltv-select" onchange="onMatchSetupChanged()">
+                  ${sortedPlayers.map((p, idx) => `
+                    <option value="${p.id}" ${opp.id === p.id ? 'selected' : ''}>
+                      #${idx + 1} ${getFlag(p.country)} ${escHtml(p.nick)} — ELO ${p.elo} (${p.points} pts)
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+
+              <div id="mr-bot-wrap" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${sess.opponentType === 'bot' ? '' : 'hidden'}">
+                <div>
+                  <label class="block text-[11px] text-[#929a9e] mb-1">Имя бота</label>
+                  <input id="mr-bot-name" class="hltv-input" value="${escHtml(sess.botName || 'Bot')}" oninput="onMatchSetupChanged()" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-amber-300 font-bold mb-1">Elo бота (от 400 до 3600)</label>
+                  <input id="mr-bot-elo" type="number" min="400" max="3600" class="hltv-input font-bold text-amber-300" value="${sess.botElo || 2200}" oninput="onMatchSetupChanged()" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-[#929a9e] mb-1">Волатильность (K-фактор)</label>
+                <select id="mr-kfactor" class="hltv-select" onchange="onMatchSetupChanged()">
+                  <option value="16" ${kFactor === 16 ? 'selected' : ''}>K = 16 (стабильный рейтинг)</option>
+                  <option value="24" ${kFactor === 24 ? 'selected' : ''}>K = 24 (стандарт)</option>
+                  <option value="32" ${kFactor === 32 ? 'selected' : ''}>K = 32 (динамичный)</option>
+                  <option value="48" ${kFactor === 48 ? 'selected' : ''}>K = 48 (быстрый рост)</option>
+                </select>
+              </div>
+
+              <div class="bg-[#1b2025] border border-[#323a42] rounded p-2.5 flex flex-col justify-center">
+                <div class="text-[10px] uppercase text-[#929a9e]">Шанс победы по ELO</div>
+                <div id="mr-exp-pct" class="text-base font-extrabold text-sky-400">${winCalc.expectedPct}% vs ${opp.name} (${opp.elo})</div>
+              </div>
+            </div>
+
+            <!-- ELO DELTA CALCULATOR PREVIEW -->
+            <div id="mr-elo-preview" class="grid grid-cols-3 gap-2.5 bg-[#191e24] border border-[#343d46] rounded p-3 text-center">
+              <div>
+                <div class="text-[10px] uppercase text-[#929a9e]">За победу (1)</div>
+                <div class="text-base font-extrabold ${deltaClass(winCalc.delta)}">${fmtDelta(winCalc.delta)} ELO</div>
+                <div class="text-[10px] text-[#7c8691]">будет ${Number(prof.elo) + winCalc.delta}</div>
+              </div>
+              <div class="border-x border-[#2f3740]">
+                <div class="text-[10px] uppercase text-[#929a9e]">За ничью (0.5)</div>
+                <div class="text-base font-extrabold ${deltaClass(drawCalc.delta)}">${fmtDelta(drawCalc.delta)} ELO</div>
+                <div class="text-[10px] text-[#7c8691]">будет ${Number(prof.elo) + drawCalc.delta}</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-[#929a9e]">За поражение (0)</div>
+                <div class="text-base font-extrabold ${deltaClass(lossCalc.delta)}">${fmtDelta(lossCalc.delta)} ELO</div>
+                <div class="text-[10px] text-[#7c8691]">будет ${Number(prof.elo) + lossCalc.delta}</div>
+              </div>
+            </div>
+
+            <!-- CONFIGURABLE IN-GAME HINT WINDOW SETTINGS -->
+            <div class="bg-[#1e2328] border border-[#363e47] rounded p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white">Окошко с настраиваемыми подсказками во время игры</span>
+                <label class="flex items-center gap-1.5 text-xs font-bold text-sky-300 cursor-pointer">
+                  <input id="hint-enabled" type="checkbox" ${hints.enabled ? 'checked' : ''} onchange="saveHintSettingsFromForm()" />
+                  <span>Включено</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <label class="flex items-center gap-1.5 bg-[#252b31] px-2.5 py-1.5 rounded border border-[#343c45] cursor-pointer">
+                  <input id="hint-opening" type="checkbox" ${hints.openingBook ? 'checked' : ''} onchange="saveHintSettingsFromForm()" />
+                  <span>Дебюты</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[#252b31] px-2.5 py-1.5 rounded border border-[#343c45] cursor-pointer">
+                  <input id="hint-tactics" type="checkbox" ${hints.tacticsAlert ? 'checked' : ''} onchange="saveHintSettingsFromForm()" />
+                  <span>Тактика</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[#252b31] px-2.5 py-1.5 rounded border border-[#343c45] cursor-pointer">
+                  <input id="hint-eval" type="checkbox" ${hints.evalBar ? 'checked' : ''} onchange="saveHintSettingsFromForm()" />
+                  <span>Оценка</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-[#252b31] px-2.5 py-1.5 rounded border border-[#343c45] cursor-pointer">
+                  <input id="hint-blunder" type="checkbox" ${hints.antiBlunder ? 'checked' : ''} onchange="saveHintSettingsFromForm()" />
+                  <span>Анти-зевки</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- START & RECORD MATCH RESULT ACTIONS -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button onclick="startMyMatchSession()" class="hltv-btn hltv-btn-primary">
+                ▶ Начать матч с подсказками
+              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="finishMyMatchWithResult(1)" class="hltv-btn hltv-btn-success">✓ Победа (${fmtDelta(winCalc.delta)})</button>
+                <button onclick="finishMyMatchWithResult(0.5)" class="hltv-btn">½ Ничья (${fmtDelta(drawCalc.delta)})</button>
+                <button onclick="finishMyMatchWithResult(0)" class="hltv-btn hltv-btn-danger">✕ Поражение (${fmtDelta(lossCalc.delta)})</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${sess.active && hints.enabled ? renderLiveMatchCoachWindow(prof, opp, hints, sess) : ''}
+      `;
+    }
+
+    function renderLiveMatchCoachWindow(prof, opp, hints, sess) {
+      const pgnInput = document.getElementById('live-pgn-input')?.value || '';
+      const analysis = pgnInput.trim() ? analyzePgnWithChessJs(pgnInput) : null;
+
+      return `
+        <div class="live-coach-box p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-500/25 pb-2.5">
+            <div class="flex items-center gap-2.5">
+              <img src="${escHtml(prof.photo)}" class="w-8 h-8 rounded-full object-cover object-top border border-sky-400" />
+              <span class="text-xs font-extrabold text-white">${escHtml(prof.nick)} (${prof.elo})</span>
+              <span class="text-xs font-bold text-sky-400">VS</span>
+              <span class="text-xs font-extrabold text-amber-300">${escHtml(opp.name)} (${opp.elo})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] bg-sky-500/15 text-sky-200 border border-sky-500/30 px-2 py-0.5 rounded font-semibold">
+                Цвет: ${sess.userColor === 'black' ? 'Чёрные' : 'Белые'}
+              </span>
+              <button onclick="stopMyMatchSession()" class="hltv-btn !py-1 !px-2 text-[11px]">Скрыть окно</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            ${hints.openingBook ? `
+              <div class="bg-[#1b222c] border border-[#2f3b4a] rounded p-2.5">
+                <div class="font-bold text-sky-300 mb-1">📖 Дебютный ориентир</div>
+                <div class="text-[#cbd5e1]">Контролируйте центр (e4/d4/c4), развивайте лёгкие фигуры до второго хода ладьёй и делайте рокировку до атаки.</div>
+              </div>
+            ` : ''}
+
+            ${hints.tacticsAlert ? `
+              <div class="bg-[#1b222c] border border-[#2f3b4a] rounded p-2.5">
+                <div class="font-bold text-amber-300 mb-1">⚡ Тактический чек-лист</div>
+                <div class="text-[#cbd5e1]">Проверяйте шахи, взятия и связки перед каждым ходом соперника — особенно против соперника с ELO ${opp.elo}.</div>
+              </div>
+            ` : ''}
+
+            ${hints.evalBar ? `
+              <div class="bg-[#1b222c] border border-[#2f3b4a] rounded p-2.5">
+                <div class="font-bold text-emerald-300 mb-1">📊 Оценка позиции и ходов</div>
+                <div id="live-pgn-eval-text" class="text-[#cbd5e1]">
+                  ${analysis && analysis.valid
+                    ? `${escHtml(analysis.statusText)} • FEN: <span class="font-mono text-[10px]">${escHtml(analysis.fen.split(' ')[0])}</span>`
+                    : 'Введите текущие ходы в PGN ниже и нажмите «Анализ позиции» для проверки через chess.js.'}
+                </div>
+              </div>
+            ` : ''}
+
+            ${hints.antiBlunder ? `
+              <div class="bg-[#1b222c] border border-[#2f3b4a] rounded p-2.5">
+                <div class="font-bold text-rose-300 mb-1">🛡 Анти-зевок</div>
+                <div class="text-[#cbd5e1]">Перед ходом убедитесь, что выбранная фигура не остаётся без защиты и не открывает линию под удар.</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-bold text-[#929a9e]">Ходы текущей партии (PGN для проверки через chess.js)</label>
+              <button type="button" onclick="refreshLiveCoachAnalysis()" class="hltv-btn !py-1 !px-2.5 text-[11px]">♞ Анализ позиции</button>
+            </div>
+            <textarea id="live-pgn-input" rows="2" class="hltv-input text-xs font-mono" placeholder="Например: 1. e4 e5 2. Nf3 Nc6 3. Bb5">${escHtml(pgnInput)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function refreshLiveCoachAnalysis() {
+      const pgnText = document.getElementById('live-pgn-input')?.value || '';
+      const evalEl = document.getElementById('live-pgn-eval-text');
+      if (!evalEl) return;
+      const res = analyzePgnWithChessJs(pgnText);
+      if (res.valid) {
+        evalEl.innerHTML = `<span class="text-emerald-300 font-bold">✓ ${escHtml(res.statusText)}</span> • FEN: <span class="font-mono text-[10px]">${escHtml(res.fen)}</span>`;
+      } else {
+        evalEl.innerHTML = `<span class="text-rose-300 font-bold">✕ ${escHtml(res.error)}</span>`;
+      }
+    }
+
+    function onMatchSetupChanged() {
+      const sess = appData.myMatchSession;
+      sess.opponentType = document.getElementById('mr-opp-type')?.value || 'top_player';
+      sess.userColor = document.getElementById('mr-color')?.value || 'white';
+      sess.opponentPlayerId = document.getElementById('mr-top-player')?.value || sess.opponentPlayerId;
+      sess.botName = document.getElementById('mr-bot-name')?.value || 'Bot';
+      sess.botElo = Math.max(400, Math.min(3600, Number(document.getElementById('mr-bot-elo')?.value) || 2200));
+      sess.kFactor = Number(document.getElementById('mr-kfactor')?.value) || 32;
+
+      const topWrap = document.getElementById('mr-top-wrap');
+      const botWrap = document.getElementById('mr-bot-wrap');
+      if (topWrap) topWrap.classList.toggle('hidden', sess.opponentType !== 'top_player');
+      if (botWrap) botWrap.classList.toggle('hidden', sess.opponentType !== 'bot');
+
+      saveAppData(false);
+      previewMyMatchElo();
+    }
+
+    function previewMyMatchElo() {
+      const prof = appData.myProfile;
+      const sess = appData.myMatchSession;
+      const previewElo = Number(document.getElementById('mp-elo')?.value) || prof.elo || 1850;
+      const opp = getActiveOpponentInfo(sess);
+      const k = Number(document.getElementById('mr-kfactor')?.value) || sess.kFactor || 32;
+
+      const winCalc = calculateEloDelta(previewElo, opp.elo, 1, k);
+      const drawCalc = calculateEloDelta(previewElo, opp.elo, 0.5, k);
+      const lossCalc = calculateEloDelta(previewElo, opp.elo, 0, k);
+      const fmtDelta = (d) => (d >= 0 ? `+${d}` : `${d}`);
+      const deltaClass = (d) => (d > 0 ? 'text-emerald-400' : d < 0 ? 'text-rose-400' : 'text-[#cbd5e1]');
+
+      const pctEl = document.getElementById('mr-exp-pct');
+      if (pctEl) pctEl.textContent = `${winCalc.expectedPct}% vs ${opp.name} (${opp.elo})`;
+
+      const boxEl = document.getElementById('mr-elo-preview');
+      if (boxEl) {
+        boxEl.innerHTML = `
+          <div>
+            <div class="text-[10px] uppercase text-[#929a9e]">За победу (1)</div>
+            <div class="text-base font-extrabold ${deltaClass(winCalc.delta)}">${fmtDelta(winCalc.delta)} ELO</div>
+            <div class="text-[10px] text-[#7c8691]">будет ${previewElo + winCalc.delta}</div>
+          </div>
+          <div class="border-x border-[#2f3740]">
+            <div class="text-[10px] uppercase text-[#929a9e]">За ничью (0.5)</div>
+            <div class="text-base font-extrabold ${deltaClass(drawCalc.delta)}">${fmtDelta(drawCalc.delta)} ELO</div>
+            <div class="text-[10px] text-[#7c8691]">будет ${previewElo + drawCalc.delta}</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase text-[#929a9e]">За поражение (0)</div>
+            <div class="text-base font-extrabold ${deltaClass(lossCalc.delta)}">${fmtDelta(lossCalc.delta)} ELO</div>
+            <div class="text-[10px] text-[#7c8691]">будет ${previewElo + lossCalc.delta}</div>
+          </div>
+        `;
+      }
+    }
+
+    function saveHintSettingsFromForm() {
+      const sess = appData.myMatchSession;
+      sess.hintSettings = {
+        enabled: Boolean(document.getElementById('hint-enabled')?.checked),
+        openingBook: Boolean(document.getElementById('hint-opening')?.checked),
+        tacticsAlert: Boolean(document.getElementById('hint-tactics')?.checked),
+        evalBar: Boolean(document.getElementById('hint-eval')?.checked),
+        antiBlunder: Boolean(document.getElementById('hint-blunder')?.checked)
+      };
+      saveAppData();
+      if (sess.active) {
+        render();
+      }
+    }
+
+    function saveMyProfileSettings() {
+      const prof = appData.myProfile;
+      const nick = document.getElementById('mp-nick')?.value?.trim();
+      if (!nick) {
+        showToast('Введите ник профиля!', true);
+        return;
+      }
+      prof.nick = nick;
+      prof.realName = document.getElementById('mp-real')?.value?.trim() || nick;
+      prof.country = document.getElementById('mp-country')?.value || 'RU';
+      prof.elo = Math.max(100, Math.min(3600, Number(document.getElementById('mp-elo')?.value) || 1850));
+      prof.photo = document.getElementById('mp-photo')?.value?.trim() || avatarSvg(nick.slice(0, 2), '#2563eb', '#ffffff');
+
+      saveAppData();
+      render();
+      showToast(`Профиль «${prof.nick}» сохранён (ELO ${prof.elo})`);
+    }
+
+    function startMyMatchSession() {
+      onMatchSetupChanged();
+      saveHintSettingsFromForm();
+      appData.myMatchSession.active = true;
+      saveAppData();
+      render();
+      const opp = getActiveOpponentInfo(appData.myMatchSession);
+      showToast(`Матч зарегистрирован против ${opp.name} (${opp.elo} ELO)`);
+    }
+
+    function stopMyMatchSession() {
+      appData.myMatchSession.active = false;
+      saveAppData();
+      render();
+    }
+
+    function finishMyMatchWithResult(score) {
+      onMatchSetupChanged();
+      const prof = appData.myProfile;
+      const sess = appData.myMatchSession;
+      const opp = getActiveOpponentInfo(sess);
+      const k = Number(sess.kFactor) || 32;
+
+      const calc = calculateEloDelta(prof.elo, opp.elo, score, k);
+      const oldElo = Number(prof.elo) || 1850;
+      const newElo = Math.max(100, oldElo + calc.delta);
+
+      prof.elo = newElo;
+      if (score === 1) prof.wins = (prof.wins || 0) + 1;
+      else if (score === 0.5) prof.draws = (prof.draws || 0) + 1;
+      else prof.losses = (prof.losses || 0) + 1;
+
+      const pgnVal = document.getElementById('live-pgn-input')?.value?.trim() || undefined;
+
+      appData.matches.push({
+        id: 'my_m_' + Date.now(),
+        tournamentId: null,
+        tournamentName: `Мой матч vs ${opp.name} (${opp.elo} ELO)`,
+        stage: sess.userColor === 'black' ? 'Чёрные' : 'Белые',
+        date: new Date().toISOString().slice(0, 10),
+        playerAId: opp.id || null,
+        playerBId: null,
+        scoreA: score === 1 ? 0 : (score === 0.5 ? 0.5 : 1),
+        scoreB: score,
+        pgn: pgnVal,
+        games: [
+          {
+            gameNum: 1,
+            color: sess.userColor,
+            result: score === 1 ? '1-0' : (score === 0.5 ? '0.5-0.5' : '0-1'),
+            moves: 40
+          }
+        ]
+      });
+
+      sess.active = false;
+      saveAppData();
+      render();
+
+      const signStr = calc.delta >= 0 ? `+${calc.delta}` : `${calc.delta}`;
+      const outcomeLabel = score === 1 ? 'Победа' : (score === 0.5 ? 'Ничья' : 'Поражение');
+      showToast(`${outcomeLabel} vs ${opp.name} (${opp.elo} ELO): ${signStr} ELO → теперь ${newElo}`);
+    }
+
+    // =========================================================================
+    // INIT
     loadAppData();
     render();
   </script>
