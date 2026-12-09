@@ -1,5 +1,5 @@
 // =========================================================================
-// ChessTV — Полноценный движок шахмат (FIDE Rules + AI + PGN/FEN + UI Modal)
+// ChessTV — Полноценный движок шахмат (FIDE Rules + AI + Move Classification + SVG Arrows)
 // =========================================================================
 (function (global) {
   'use strict';
@@ -18,7 +18,99 @@
     K: 20000
   };
 
-  // Позиционные таблицы (PST) для более умной игры бота (с точки зрения белых)
+  const MOVE_CLASSIFICATIONS = {
+    brilliant: {
+      key: 'brilliant',
+      symbol: '!!',
+      label: 'Brilliant',
+      bg: '#1baca6',
+      fg: '#ffffff',
+      textColor: '#26c6da',
+      arrowColor: 'rgba(129, 182, 76, 0.92)'
+    },
+    great: {
+      key: 'great',
+      symbol: '!',
+      label: 'Great Move',
+      bg: '#5c8bb0',
+      fg: '#ffffff',
+      textColor: '#74a9d8',
+      arrowColor: 'rgba(129, 182, 76, 0.88)'
+    },
+    best: {
+      key: 'best',
+      symbol: '★',
+      label: 'Best Move',
+      bg: '#81b64c',
+      fg: '#ffffff',
+      textColor: '#96c93d',
+      arrowColor: 'rgba(129, 182, 76, 0.88)'
+    },
+    excellent: {
+      key: 'excellent',
+      symbol: '👍',
+      label: 'Excellent',
+      bg: '#81b64c',
+      fg: '#ffffff',
+      textColor: '#96c93d',
+      arrowColor: 'rgba(129, 182, 76, 0.82)'
+    },
+    good: {
+      key: 'good',
+      symbol: '✓',
+      label: 'Good',
+      bg: '#8da873',
+      fg: '#ffffff',
+      textColor: '#9db882',
+      arrowColor: 'rgba(129, 182, 76, 0.78)'
+    },
+    book: {
+      key: 'book',
+      symbol: '📖',
+      label: 'Book',
+      bg: '#a88865',
+      fg: '#ffffff',
+      textColor: '#c49f77',
+      arrowColor: 'rgba(129, 182, 76, 0.82)'
+    },
+    inaccuracy: {
+      key: 'inaccuracy',
+      symbol: '?!',
+      label: 'Inaccuracy',
+      bg: '#f7c631',
+      fg: '#1f2429',
+      textColor: '#f7c631',
+      arrowColor: 'rgba(247, 198, 49, 0.85)'
+    },
+    mistake: {
+      key: 'mistake',
+      symbol: '?',
+      label: 'Mistake',
+      bg: '#e58f2a',
+      fg: '#ffffff',
+      textColor: '#f09d38',
+      arrowColor: 'rgba(229, 143, 42, 0.88)'
+    },
+    miss: {
+      key: 'miss',
+      symbol: '✕',
+      label: 'Miss',
+      bg: '#e65c4f',
+      fg: '#ffffff',
+      textColor: '#f26d60',
+      arrowColor: 'rgba(230, 92, 79, 0.88)'
+    },
+    blunder: {
+      key: 'blunder',
+      symbol: '??',
+      label: 'Blunder',
+      bg: '#ca3431',
+      fg: '#ffffff',
+      textColor: '#e03e3b',
+      arrowColor: 'rgba(202, 52, 49, 0.92)'
+    }
+  };
+
   const PST = {
     P: [
        0,  0,  0,  0,  0,  0,  0,  0,
@@ -104,9 +196,6 @@
     return color === 'w' ? 'b' : 'w';
   }
 
-  // =========================================================================
-  // КЛАСС ШАХМАТНОГО ДВИЖКА (ChessEngine)
-  // =========================================================================
   class ChessEngine {
     constructor(fen = null) {
       this.reset();
@@ -117,7 +206,7 @@
       this.board = Array.from({ length: 8 }, () => Array(8).fill(null));
       this.turn = 'w';
       this.castling = { wK: true, wQ: true, bK: true, bQ: true };
-      this.enPassant = null; // { r, c } — поле за перепрыгнутой пешкой
+      this.enPassant = null;
       this.halfmoveClock = 0;
       this.fullmoveNumber = 1;
       this.history = [];
@@ -227,7 +316,6 @@
     }
 
     isSquareAttacked(r, c, byColor) {
-      // 1. Атаки пешек
       const pawnDir = byColor === 'w' ? 1 : -1;
       for (const dc of [-1, 1]) {
         const pr = r + pawnDir;
@@ -238,7 +326,6 @@
         }
       }
 
-      // 2. Атаки коней
       const knightD = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
       for (const [dr, dc] of knightD) {
         const nr = r + dr, nc = c + dc;
@@ -248,7 +335,6 @@
         }
       }
 
-      // 3. Атаки короля
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           if (dr === 0 && dc === 0) continue;
@@ -260,7 +346,6 @@
         }
       }
 
-      // 4. Ортогонали (ладья, ферзь)
       const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
       for (const [dr, dc] of ortho) {
         let nr = r + dr, nc = c + dc;
@@ -275,7 +360,6 @@
         }
       }
 
-      // 5. Диагонали (слон, ферзь)
       const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
       for (const [dr, dc] of diag) {
         let nr = r + dr, nc = c + dc;
@@ -313,7 +397,6 @@
             const startRow = color === 'w' ? 6 : 1;
             const promoRow = color === 'w' ? 0 : 7;
 
-            // Ход на 1 клетку вперёд
             const r1 = r + dir;
             if (inBounds(r1, c) && !this.board[r1][c]) {
               if (r1 === promoRow) {
@@ -322,7 +405,6 @@
                 }
               } else {
                 moves.push({ from: { r, c }, to: { r: r1, c }, piece });
-                // Ход на 2 клетки вперёд
                 const r2 = r + dir * 2;
                 if (r === startRow && !this.board[r2][c]) {
                   moves.push({ from: { r, c }, to: { r: r2, c }, piece, isDoublePawn: true });
@@ -330,7 +412,6 @@
               }
             }
 
-            // Взятия по диагонали + взятие на проходе
             for (const dc of [-1, 1]) {
               const tc = c + dc;
               if (!inBounds(r1, tc)) continue;
@@ -400,10 +481,8 @@
               }
             }
 
-            // Рокировка
             const homeRow = color === 'w' ? 7 : 0;
             if (r === homeRow && c === 4 && !this.isSquareAttacked(homeRow, 4, opp)) {
-              // Короткая рокировка (O-O)
               const canKingSide = color === 'w' ? this.castling.wK : this.castling.bK;
               const rookK = this.board[homeRow][7];
               if (
@@ -421,7 +500,6 @@
                 });
               }
 
-              // Длинная рокировка (O-O-O)
               const canQueenSide = color === 'w' ? this.castling.wQ : this.castling.bQ;
               const rookQ = this.board[homeRow][0];
               if (
@@ -477,7 +555,6 @@
         prevTurn: this.turn
       };
 
-      // Перемещение фигуры
       this.board[from.r][from.c] = null;
 
       if (isEnPassant) {
@@ -500,7 +577,6 @@
         this.board[row][0] = null;
       }
 
-      // Обновление прав на рокировку
       if (piece.type === 'K') {
         if (piece.color === 'w') {
           this.castling.wK = false;
@@ -519,14 +595,12 @@
       if (to.r === 0 && to.c === 0) this.castling.bQ = false;
       if (to.r === 0 && to.c === 7) this.castling.bK = false;
 
-      // Поле взятия на проходе
       if (isDoublePawn) {
         this.enPassant = { r: (from.r + to.r) / 2, c: from.c };
       } else {
         this.enPassant = null;
       }
 
-      // Счётчики ходов
       if (piece.type === 'P' || snapshot.capturedPiece || isEnPassant) {
         this.halfmoveClock = 0;
       } else {
@@ -572,6 +646,86 @@
       return move;
     }
 
+    classifyCandidateMove(move) {
+      const moverColor = this.turn;
+      const isWhite = moverColor === 'w';
+      const allLegal = this.getLegalMoves();
+
+      const evalBeforeRaw = this.evaluateBoard();
+      const beforeForMover = isWhite ? evalBeforeRaw : -evalBeforeRaw;
+
+      let bestForMover = -Infinity;
+      let bestMoveObj = null;
+
+      for (const cand of allLegal) {
+        this._applyMoveRaw(cand);
+        const evAfter = this.evaluateBoard();
+        const scoreForMover = isWhite ? evAfter : -evAfter;
+        this._undoMoveRaw();
+        if (scoreForMover > bestForMover) {
+          bestForMover = scoreForMover;
+          bestMoveObj = cand;
+        }
+      }
+
+      this._applyMoveRaw(move);
+      const evalAfterRaw = this.evaluateBoard();
+      const afterForMover = isWhite ? evalAfterRaw : -evalAfterRaw;
+      const opponentAttackedTarget = this.isSquareAttacked(move.to.r, move.to.c, opponentOf(moverColor));
+      this._undoMoveRaw();
+
+      const lossVsBest = Math.max(0, bestForMover - afterForMover);
+      const isBestMove = Boolean(
+        bestMoveObj &&
+        bestMoveObj.from.r === move.from.r &&
+        bestMoveObj.from.c === move.from.c &&
+        bestMoveObj.to.r === move.to.r &&
+        bestMoveObj.to.c === move.to.c
+      );
+
+      if (this.history.length <= 6 && lossVsBest <= 12) {
+        return MOVE_CLASSIFICATIONS.book;
+      }
+
+      const isSacrifice = Boolean(
+        (move.captured || PIECE_VALUES[move.piece.type] >= 320) &&
+        opponentAttackedTarget &&
+        afterForMover >= beforeForMover - 40
+      );
+
+      if (isSacrifice && lossVsBest <= 20) {
+        return MOVE_CLASSIFICATIONS.brilliant;
+      }
+
+      if (isBestMove && afterForMover - beforeForMover >= 35 && allLegal.length >= 8) {
+        return MOVE_CLASSIFICATIONS.great;
+      }
+
+      if (isBestMove || lossVsBest <= 8) {
+        return MOVE_CLASSIFICATIONS.best;
+      }
+
+      if (lossVsBest <= 25) {
+        return MOVE_CLASSIFICATIONS.excellent;
+      }
+
+      if (lossVsBest <= 55) {
+        return MOVE_CLASSIFICATIONS.good;
+      }
+
+      if (lossVsBest <= 110) {
+        return MOVE_CLASSIFICATIONS.inaccuracy;
+      }
+
+      if (lossVsBest <= 220) {
+        return bestForMover - beforeForMover >= 140
+          ? MOVE_CLASSIFICATIONS.miss
+          : MOVE_CLASSIFICATIONS.mistake;
+      }
+
+      return MOVE_CLASSIFICATIONS.blunder;
+    }
+
     makeMove(from, to, promotion = 'Q') {
       const legal = this.getLegalMoves(from);
       const chosen = legal.find(m =>
@@ -581,19 +735,20 @@
       );
       if (!chosen) return null;
 
-      const san = this._buildSAN(chosen, legal);
+      const classification = this.classifyCandidateMove(chosen);
+      const san = this._buildSAN(chosen);
       this._applyMoveRaw(chosen);
 
-      // Добавляем суффикс шаха или мата в SAN
       const inCheck = this.isInCheck(this.turn);
       const nextLegal = this.getLegalMoves();
       const suffix = nextLegal.length === 0 && inCheck ? '#' : (inCheck ? '+' : '');
       const fullSan = san + suffix;
 
       this.history[this.history.length - 1].san = fullSan;
+      this.history[this.history.length - 1].classification = classification;
       this._recordPosition();
 
-      return { ...chosen, san: fullSan };
+      return { ...chosen, san: fullSan, classification };
     }
 
     undoMove() {
@@ -602,7 +757,7 @@
       return this._undoMoveRaw();
     }
 
-    _buildSAN(move, allLegalFromSquare) {
+    _buildSAN(move) {
       if (move.isCastling === 'K') return 'O-O';
       if (move.isCastling === 'Q') return 'O-O-O';
 
@@ -622,7 +777,6 @@
         return s;
       }
 
-      // Проверка неоднозначности для одинаковых фигур
       const allSameType = this.getLegalMoves().filter(m =>
         m.piece.type === p.type &&
         m.to.r === move.to.r &&
@@ -755,9 +909,6 @@
       return lines.join('\n');
     }
 
-    // =======================================================================
-    // ВСТРОЕННЫЙ ШАХМАТНЫЙ ИИ (Minimax + Alpha-Beta + MVV-LVA)
-    // =======================================================================
     evaluateBoard() {
       let score = 0;
       for (let r = 0; r < 8; r++) {
@@ -779,7 +930,6 @@
       if (moves.length === 0) return null;
       if (moves.length === 1) return moves[0];
 
-      // Сортировка ходов: взятия и превращения первыми для ускорения Alpha-Beta
       const ordered = [...moves].sort((a, b) => {
         const scoreA = (a.captured ? PIECE_VALUES[a.captured.type] * 10 - PIECE_VALUES[a.piece.type] : 0) + (a.promotion ? 800 : 0);
         const scoreB = (b.captured ? PIECE_VALUES[b.captured.type] * 10 - PIECE_VALUES[b.piece.type] : 0) + (b.promotion ? 800 : 0);
@@ -821,7 +971,7 @@
         if (this.isInCheck(this.turn)) {
           return isMaximizing ? (-99999 - depth) : (99999 + depth);
         }
-        return 0; // пат
+        return 0;
       }
 
       if (depth <= 0) {
@@ -854,9 +1004,61 @@
     }
   }
 
-  // =========================================================================
-  // ИНТЕРАКТИВНЫЙ UI-КОНТРОЛЛЕР ДОСКИ (МОДАЛКА ИЛИ ВСТРАИВАЕМЫЙ КОНТЕЙНЕР)
-  // =========================================================================
+  function buildBoardArrowSvg(move, flipped = false, color = 'rgba(129, 182, 76, 0.9)') {
+    if (!move || !move.from || !move.to) return '';
+
+    const toVisual = (sq) => {
+      const visR = flipped ? (7 - sq.r) : sq.r;
+      const visC = flipped ? (7 - sq.c) : sq.c;
+      return {
+        x: (visC + 0.5) * 12.5,
+        y: (visR + 0.5) * 12.5
+      };
+    };
+
+    const start = toVisual(move.from);
+    const end = toVisual(move.to);
+    const dr = Math.abs(move.to.r - move.from.r);
+    const dc = Math.abs(move.to.c - move.from.c);
+    const isKnight = (dr === 2 && dc === 1) || (dr === 1 && dc === 2);
+
+    const strokeW = 2.35;
+    let pathD = '';
+    let angleDeg = 0;
+
+    if (isKnight) {
+      const elbow = dr === 2
+        ? { x: start.x, y: end.y }
+        : { x: end.x, y: start.y };
+      angleDeg = Math.atan2(end.y - elbow.y, end.x - elbow.x) * (180 / Math.PI);
+      const tipBackX = end.x - Math.cos((angleDeg * Math.PI) / 180) * 3.1;
+      const tipBackY = end.y - Math.sin((angleDeg * Math.PI) / 180) * 3.1;
+      pathD = `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} L ${elbow.x.toFixed(2)} ${elbow.y.toFixed(2)} L ${tipBackX.toFixed(2)} ${tipBackY.toFixed(2)}`;
+    } else {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      angleDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+      const tipBackX = end.x - Math.cos((angleDeg * Math.PI) / 180) * 3.2;
+      const tipBackY = end.y - Math.sin((angleDeg * Math.PI) / 180) * 3.2;
+      pathD = `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} L ${tipBackX.toFixed(2)} ${tipBackY.toFixed(2)}`;
+    }
+
+    return `
+      <svg viewBox="0 0 100 100"
+           style="position:absolute; inset:0; width:100%; height:100%; z-index:12; pointer-events:none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));">
+        <path d="${pathD}"
+              fill="none"
+              stroke="${color}"
+              stroke-width="${strokeW}"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+        <polygon points="0,-3.3 4.3,0 0,3.3"
+                 fill="${color}"
+                 transform="translate(${end.x.toFixed(2)}, ${end.y.toFixed(2)}) rotate(${angleDeg.toFixed(2)})" />
+      </svg>
+    `;
+  }
+
   class ChessBoardUI {
     constructor(options = {}) {
       this.engine = new ChessEngine(options.fen || null);
@@ -864,15 +1066,16 @@
       this.blackName = options.blackName || 'Чёрные';
       this.whiteId = options.whiteId || null;
       this.blackId = options.blackId || null;
-      this.mode = options.mode || 'pvp'; // 'pvp' | 'ai_black' | 'ai_white'
+      this.mode = options.mode || 'pvp';
       this.aiDepth = options.aiDepth || 2;
       this.flipped = options.flipped || false;
+      this.showArrows = options.showArrows !== false;
       this.onGameEnd = typeof options.onGameEnd === 'function' ? options.onGameEnd : null;
 
       this.selectedSquare = null;
       this.legalTargets = [];
       this.lastMove = null;
-      this.pendingPromotion = null; // { from, to }
+      this.pendingPromotion = null;
       this.container = null;
       this.aiTimer = null;
       this.gameEndNotified = false;
@@ -912,7 +1115,12 @@
           if (best) {
             const done = this.engine.makeMove(best.from, best.to, best.promotion || 'Q');
             if (done) {
-              this.lastMove = { from: done.from, to: done.to };
+              this.lastMove = {
+                from: done.from,
+                to: done.to,
+                pieceType: done.piece?.type,
+                classification: done.classification || MOVE_CLASSIFICATIONS.best
+              };
               this.selectedSquare = null;
               this.legalTargets = [];
               this.render();
@@ -948,7 +1156,6 @@
       const status = this.engine.getGameStatus();
       if (status.isOver || !this._isHumanTurn() || this.pendingPromotion) return;
 
-      // Если выбран целевой ход
       const targetMove = this.legalTargets.find(m => m.to.r === r && m.to.c === c);
       if (this.selectedSquare && targetMove) {
         if (targetMove.promotion) {
@@ -958,7 +1165,12 @@
         }
         const executed = this.engine.makeMove(this.selectedSquare, { r, c });
         if (executed) {
-          this.lastMove = { from: executed.from, to: executed.to };
+          this.lastMove = {
+            from: executed.from,
+            to: executed.to,
+            pieceType: executed.piece?.type,
+            classification: executed.classification || MOVE_CLASSIFICATIONS.good
+          };
           this.selectedSquare = null;
           this.legalTargets = [];
           this.render();
@@ -967,7 +1179,6 @@
         return;
       }
 
-      // Выбор своей фигуры
       const piece = this.engine.board[r][c];
       if (piece && piece.color === this.engine.turn) {
         if (this.selectedSquare && this.selectedSquare.r === r && this.selectedSquare.c === c) {
@@ -991,7 +1202,12 @@
       this.pendingPromotion = null;
       const executed = this.engine.makeMove(from, to, pieceType);
       if (executed) {
-        this.lastMove = { from: executed.from, to: executed.to };
+        this.lastMove = {
+          from: executed.from,
+          to: executed.to,
+          pieceType: executed.piece?.type,
+          classification: executed.classification || MOVE_CLASSIFICATIONS.good
+        };
         this.selectedSquare = null;
         this.legalTargets = [];
         this.render();
@@ -1014,7 +1230,14 @@
       }
 
       const lastSnap = this.engine.history[this.engine.history.length - 1];
-      this.lastMove = lastSnap ? { from: lastSnap.move.from, to: lastSnap.move.to } : null;
+      this.lastMove = lastSnap
+        ? {
+            from: lastSnap.move.from,
+            to: lastSnap.move.to,
+            pieceType: lastSnap.move.piece?.type,
+            classification: lastSnap.classification || MOVE_CLASSIFICATIONS.good
+          }
+        : null;
       this.render();
     }
 
@@ -1074,19 +1297,18 @@
       for (let i = 0; i < this.engine.history.length; i += 2) {
         movePairs.push({
           num: Math.floor(i / 2) + 1,
-          w: this.engine.history[i]?.san || '',
-          b: this.engine.history[i + 1]?.san || ''
+          wItem: this.engine.history[i] || null,
+          bItem: this.engine.history[i + 1] || null
         });
       }
 
       const promoChoices = ['Q', 'R', 'B', 'N'];
       const turnColor = this.engine.turn;
+      const lastBadge = this.lastMove?.classification || null;
 
       this.container.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start select-none">
-          <!-- ЛЕВАЯ КОЛОНКА: ДОСКА -->
           <div class="lg:col-span-7 flex flex-col items-center">
-            <!-- Верхний игрок -->
             <div class="w-full max-w-[440px] flex items-center justify-between bg-[#1b2025] border border-[#343c45] px-3 py-1.5 rounded-t text-xs">
               <div class="flex items-center gap-2 font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full ${this.flipped ? 'bg-white' : 'bg-[#0f172a] border border-[#64748b]'}"></span>
@@ -1098,8 +1320,7 @@
               </div>
             </div>
 
-            <!-- Сама доска 8x8 -->
-            <div class="relative w-full max-w-[440px] aspect-square grid grid-cols-8 border-2 border-[#3e4752] shadow-2xl">
+            <div class="relative w-full max-w-[440px] aspect-square grid grid-cols-8 border border-[#5a7342] shadow-2xl">
               ${rows.map((r, rVisIdx) => cols.map((c, cVisIdx) => {
                 const isLight = (r + c) % 2 === 0;
                 const piece = this.engine.board[r][c];
@@ -1109,40 +1330,57 @@
                 const isLastTo = this.lastMove && this.lastMove.to.r === r && this.lastMove.to.c === c;
                 const isKingCheck = kingPos && kingPos.r === r && kingPos.c === c;
 
-                let bgColor = isLight ? '#d8dee9' : '#4c566a';
-                if (isLastFrom || isLastTo) bgColor = isLight ? '#ebcb8b' : '#b48ead';
-                if (isSelected) bgColor = '#5e81ac';
-                if (isKingCheck) bgColor = '#bf616a';
+                let bgColor = isLight ? '#eeeed2' : '#769656';
+                if (isLastFrom || isLastTo) bgColor = isLight ? '#f6f669' : '#baca44';
+                if (isSelected) bgColor = isLight ? '#b9ca43' : '#648543';
+                if (isKingCheck) bgColor = '#e04f46';
 
-                const coordColor = isLight ? '#3b4252' : '#eceff4';
+                const coordColor = isLight ? '#769656' : '#eeeed2';
 
                 return `
                   <div data-r="${r}" data-c="${c}"
                        style="background-color:${bgColor};"
                        class="chess-sq relative flex items-center justify-center cursor-pointer transition-colors">
-                    ${cVisIdx === 0 ? `<span style="color:${coordColor};" class="absolute top-0.5 left-1 text-[9px] font-extrabold opacity-80">${8 - r}</span>` : ''}
-                    ${rVisIdx === 7 ? `<span style="color:${coordColor};" class="absolute bottom-0.5 right-1 text-[9px] font-extrabold opacity-80">${FILES[c]}</span>` : ''}
+                    ${cVisIdx === 0 ? `<span style="color:${coordColor};" class="absolute top-0.5 left-1 text-[9px] font-extrabold opacity-90">${8 - r}</span>` : ''}
+                    ${rVisIdx === 7 ? `<span style="color:${coordColor};" class="absolute bottom-0.5 right-1 text-[9px] font-extrabold opacity-90">${FILES[c]}</span>` : ''}
 
                     ${piece ? `
-                      <span style="color:${piece.color === 'w' ? '#ffffff' : '#11161d'}; text-shadow:${piece.color === 'w' ? '0 1px 3px rgba(0,0,0,0.85)' : '0 1px 1px rgba(255,255,255,0.35)'};"
-                            class="text-3xl sm:text-4xl leading-none pointer-events-none">
+                      <span style="color:${piece.color === 'w' ? '#ffffff' : '#1b1d20'}; -webkit-text-stroke:${piece.color === 'w' ? '1.1px #1b1d20' : '0.4px #111315'}; text-shadow:${piece.color === 'w' ? '0 1px 1px rgba(0,0,0,0.45)' : '0 1px 0 rgba(255,255,255,0.22)'};"
+                            class="text-3xl sm:text-4xl leading-none pointer-events-none z-[5]">
                         ${PIECE_UNICODE[piece.color + piece.type]}
                       </span>
                     ` : ''}
 
+                    ${isLastTo && lastBadge ? `
+                      <span title="${lastBadge.label}"
+                            style="background-color:${lastBadge.bg}; color:${lastBadge.fg};"
+                            class="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full text-[10px] font-black flex items-center justify-center shadow-md border border-white/80 z-20 pointer-events-none">
+                        ${lastBadge.symbol}
+                      </span>
+                    ` : ''}
+
                     ${targetMove && !piece ? `
-                      <span class="w-3.5 h-3.5 rounded-full bg-emerald-500/75 pointer-events-none"></span>
+                      <span class="w-3.5 h-3.5 rounded-full bg-black/25 pointer-events-none z-[8]"></span>
                     ` : ''}
 
                     ${targetMove && piece ? `
-                      <span class="absolute inset-1 rounded-full border-[3px] border-rose-500/85 pointer-events-none"></span>
+                      <span class="absolute inset-1 rounded-full border-[3px] border-black/30 pointer-events-none z-[8]"></span>
                     ` : ''}
                   </div>
                 `;
               }).join('')).join('')}
 
+              ${this.showArrows && this.lastMove
+                ? buildBoardArrowSvg(
+                    this.lastMove,
+                    this.flipped,
+                    this.lastMove.classification?.arrowColor || 'rgba(129, 182, 76, 0.9)'
+                  )
+                : ''
+              }
+
               ${this.pendingPromotion ? `
-                <div class="absolute inset-0 bg-black/75 flex flex-col items-center justify-center z-20 p-4">
+                <div class="absolute inset-0 bg-black/75 flex flex-col items-center justify-center z-30 p-4">
                   <div class="text-xs font-extrabold text-white mb-2">Выберите фигуру для превращения:</div>
                   <div class="flex items-center gap-2 bg-[#252b31] p-2.5 rounded border border-[#4c8bf5]">
                     ${promoChoices.map(pt => `
@@ -1156,7 +1394,6 @@
               ` : ''}
             </div>
 
-            <!-- Нижний игрок -->
             <div class="w-full max-w-[440px] flex items-center justify-between bg-[#1b2025] border border-[#343c45] px-3 py-1.5 rounded-b text-xs">
               <div class="flex items-center gap-2 font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full ${this.flipped ? 'bg-[#0f172a] border border-[#64748b]' : 'bg-white'}"></span>
@@ -1169,17 +1406,22 @@
             </div>
           </div>
 
-          <!-- ПРАВАЯ КОЛОНКА: ПАНЕЛЬ УПРАВЛЕНИЯ И НОТАЦИЯ -->
           <div class="lg:col-span-5 space-y-3">
-            <!-- Статус партии -->
             <div class="bg-[#1b2025] border ${status.isOver ? 'border-emerald-500' : (status.inCheck ? 'border-rose-500' : 'border-[#363e47]')} p-3 rounded">
-              <div class="text-[11px] uppercase text-[#929a9e] font-bold">Статус партии</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] uppercase text-[#929a9e] font-bold">Статус партии</div>
+                ${lastBadge ? `
+                  <span style="color:${lastBadge.textColor};" class="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                    <span style="background-color:${lastBadge.bg}; color:${lastBadge.fg};" class="w-4 h-4 rounded-full text-[9px] font-black inline-flex items-center justify-center">${lastBadge.symbol}</span>
+                    ${lastBadge.label}
+                  </span>
+                ` : ''}
+              </div>
               <div class="text-sm font-extrabold ${status.isOver ? 'text-emerald-400' : (status.inCheck ? 'text-rose-400' : 'text-white')} mt-0.5">
                 ${status.label}
               </div>
             </div>
 
-            <!-- Режим игры -->
             <div class="bg-[#1b2025] border border-[#363e47] p-3 rounded space-y-2">
               <label class="block text-[11px] uppercase text-[#929a9e] font-bold">Режим игры</label>
               <select class="chess-mode-select hltv-select text-xs font-semibold">
@@ -1195,7 +1437,6 @@
               </div>
             </div>
 
-            <!-- Запись ходов (PGN) -->
             <div class="bg-[#1b2025] border border-[#363e47] p-3 rounded">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] uppercase text-[#929a9e] font-bold">Запись партии (${this.engine.history.length} полуходов)</span>
@@ -1204,13 +1445,23 @@
               <div class="h-44 overflow-y-auto bg-[#14181c] border border-[#2c333b] rounded p-2 text-xs font-mono space-y-1">
                 ${movePairs.length === 0
                   ? `<div class="text-[#64748b] italic">Сделайте первый ход на доске...</div>`
-                  : movePairs.map(mp => `
-                      <div class="grid grid-cols-12 px-1 py-0.5 rounded hover:bg-[#1f2429]">
-                        <span class="col-span-2 text-[#64748b]">${mp.num}.</span>
-                        <span class="col-span-5 text-white font-bold">${mp.w}</span>
-                        <span class="col-span-5 text-[#cbd5e1] font-bold">${mp.b}</span>
-                      </div>
-                    `).join('')
+                  : movePairs.map(mp => {
+                      const wCls = mp.wItem?.classification;
+                      const bCls = mp.bItem?.classification;
+                      return `
+                        <div class="grid grid-cols-12 px-1 py-0.5 rounded hover:bg-[#1f2429] items-center">
+                          <span class="col-span-2 text-[#64748b]">${mp.num}.</span>
+                          <span class="col-span-5 text-white font-bold inline-flex items-center gap-1">
+                            <span>${mp.wItem?.san || ''}</span>
+                            ${wCls ? `<span title="${wCls.label}" style="background:${wCls.bg};color:${wCls.fg};" class="px-1 rounded text-[9px] font-black">${wCls.symbol}</span>` : ''}
+                          </span>
+                          <span class="col-span-5 text-[#cbd5e1] font-bold inline-flex items-center gap-1">
+                            <span>${mp.bItem?.san || ''}</span>
+                            ${bCls ? `<span title="${bCls.label}" style="background:${bCls.bg};color:${bCls.fg};" class="px-1 rounded text-[9px] font-black">${bCls.symbol}</span>` : ''}
+                          </span>
+                        </div>
+                      `;
+                    }).join('')
                 }
               </div>
             </div>
@@ -1218,7 +1469,6 @@
         </div>
       `;
 
-      // Навешиваем обработчики
       this.container.querySelectorAll('.chess-sq').forEach(sqEl => {
         sqEl.addEventListener('click', () => {
           const r = parseInt(sqEl.getAttribute('data-r'), 10);
@@ -1263,9 +1513,6 @@
     }
   }
 
-  // =========================================================================
-  // ГЛОБАЛЬНЫЙ МОСТ ДЛЯ ИНТЕГРАЦИИ С INDEX.HTML (БЕЗ ПЕРЕПИСЫВАНИЯ ВЁРСТКИ)
-  // =========================================================================
   let activeBoardUI = null;
 
   function openChessGameModal(options = {}) {
@@ -1277,7 +1524,6 @@
     const whiteName = options.whiteName || 'Игрок 1 (Белые)';
     const blackName = options.blackName || 'Игрок 2 (Чёрные)';
 
-    // Используем встроенное модальное окно index.html, если оно доступно
     if (typeof global.openModal === 'function') {
       global.openModal(
         `♟ Шахматная партия: ${whiteName} vs ${blackName}`,
@@ -1303,7 +1549,6 @@
       return activeBoardUI;
     }
 
-    // Запасной вариант, если openModal не найден
     let fallbackOverlay = document.getElementById('chesstv-standalone-overlay');
     if (!fallbackOverlay) {
       fallbackOverlay = document.createElement('div');
@@ -1330,8 +1575,6 @@
     return activeBoardUI;
   }
 
-  // Автоматически добавляем кнопку «♟ Играть» в шапку index.html при загрузке,
-  // не требуя ручной правки разметки (если шапка существует)
   function injectHeaderPlayButton() {
     if (document.getElementById('chesstv-quick-play-btn')) return;
     const addPlayerBtn = document.querySelector('button[onclick="openPlayerModal()"]');
@@ -1353,11 +1596,12 @@
     injectHeaderPlayButton();
   }
 
-  // Экспорт в глобальную область видимости
   global.ChessTVEngine = {
     ChessEngine,
     ChessBoardUI,
     openChessGameModal,
+    buildBoardArrowSvg,
+    MOVE_CLASSIFICATIONS,
     PIECE_UNICODE
   };
   global.openChessGameModal = openChessGameModal;
