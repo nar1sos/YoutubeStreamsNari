@@ -1,2 +1,3306 @@
-<!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#171a20"/><title>ChessLab — шахматная арена</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessLab Studio — Тренажёр и симулятор матчей</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            boardLight: '#eeeed2',
+            boardDark: '#769656',
+            surface: '#16181d',
+            panel: '#1e2128',
+            card: '#252932',
+            borderSubtle: '#323744',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #111317;
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+
+    /* Шахматная доска по образцу 3-го изображения */
+    .chessboard-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    .square-light {
+      background-color: #eeeed2;
+      color: #769656;
+    }
+
+    .square-dark {
+      background-color: #769656;
+      color: #eeeed2;
+    }
+
+    .coord-label {
+      position: absolute;
+      font-size: clamp(9px, 1.35vw, 12px);
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .coord-rank {
+      top: 3px;
+      left: 4px;
+    }
+
+    .coord-file {
+      bottom: 2px;
+      right: 4px;
+    }
+
+    .piece-svg {
+      width: 86%;
+      height: 86%;
+      cursor: grab;
+      transition: transform 0.08s ease;
+      position: relative;
+      z-index: 6;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+    }
+
+    .piece-svg:active {
+      cursor: grabbing;
+    }
+
+    .dragging-floating {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.12);
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Значок оценки хода в правом верхнем углу клетки как на 1-й картинке */
+    .move-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #ffffff;
+      z-index: 15;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(20, 22, 27, 0.75);
+      animation: badgePop 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .move-badge {
+        top: -7px;
+        right: -7px;
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.35); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Кастомный скроллбар */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #16181d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #343946;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #464d5e;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#111317] text-gray-100">
+
+  <!-- Верхняя навигационная панель -->
+  <header class="sticky top-0 z-30 bg-[#16181d]/95 backdrop-blur border-b border-[#2b303c] px-3 sm:px-6 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Логотип и название -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#769656] flex items-center justify-center shadow-md border border-[#96bc4b]/40">
+          <span class="text-lg font-extrabold text-[#111317]">♞</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-base sm:text-lg text-white">ChessLab</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              GitHub / Vercel Ready
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 hidden sm:block">Тренажёр ходов, ELO-подсказки, боты и рейтинг</p>
+        </div>
+      </div>
+
+      <!-- Вкладки разделов -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 bg-[#111317] p-1 rounded-xl border border-[#2b303c]">
+        <button data-tab="game" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-[#769656] text-white shadow">
+          <span>♟</span>
+          <span>Игра</span>
+        </button>
+        <button data-tab="rating" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-[#1e2128]">
+          <span>🏆</span>
+          <span>Рейтинг</span>
+        </button>
+        <button data-tab="profile" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-[#1e2128]">
+          <span>👤</span>
+          <span>Профиль</span>
+        </button>
+      </nav>
+
+      <!-- Быстрый переключатель окна подсказок + статус профиля -->
+      <div class="flex items-center gap-2">
+        <button id="toggleHintWindowBtn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/40 transition flex items-center gap-1.5">
+          <span>🎯</span>
+          <span>Окно подсказок</span>
+        </button>
+        <button id="headerProfileBadge" class="hidden md:flex items-center gap-2 bg-[#1e2128] hover:bg-[#272b35] border border-[#2f3542] px-2.5 py-1 rounded-xl transition">
+          <img id="headerAvatar" src="" alt="Avatar" class="w-6 h-6 rounded-full object-cover bg-gray-700" />
+          <span id="headerNick" class="text-xs font-semibold text-gray-200">Player</span>
+          <span id="headerElo" class="text-xs font-mono font-bold text-amber-400">1200</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Контейнер уведомлений (вместо alert) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-[1780px] w-full mx-auto p-2.5 sm:p-4">
+
+    <!-- ==================== ВКЛАДКА 1: ИГРА ==================== -->
+    <section id="tab-game" class="tab-content grid grid-cols-1 xl:grid-cols-[270px_minmax(0,1fr)_270px] 2xl:grid-cols-[290px_minmax(0,1fr)_290px] gap-3.5 xl:gap-4 items-start">
+
+      <!-- Левая колонка: Настройки режима, рандомный подбор, управление матчем -->
+      <div class="space-y-3 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-3.5 shadow-xl">
+        <div class="flex items-center justify-between border-b border-[#2d323f] pb-2">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-gray-200 flex items-center gap-1.5">
+            <span>⚙️</span> Режим игры
+          </h2>
+          <span id="matchStatusBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Активен
+          </span>
+        </div>
+
+        <!-- 3 типа игры -->
+        <div class="grid grid-cols-1 gap-2">
+          <button data-mode="bot" class="mode-btn text-left p-2.5 rounded-xl border transition bg-[#252932] border-[#769656] ring-1 ring-[#769656]/50">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm text-white">🤖 Против бота (своё ELO)</span>
+              <span class="text-[11px] font-mono text-emerald-300">2–5с</span>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-0.5">Настрой любое ELO бота от 100 до 3800</p>
+          </button>
+
+          <button data-mode="ranked" class="mode-btn text-left p-2.5 rounded-xl border transition bg-[#191c22] border-[#2d323f] hover:border-gray-500">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm text-gray-200">🏆 Против игрока из рейтинга</span>
+              <span class="text-[11px] font-mono text-amber-300">Рейтинг</span>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-0.5">Сыграй против выбранного участника таблицы</p>
+          </button>
+
+          <button data-mode="self" class="mode-btn text-left p-2.5 rounded-xl border transition bg-[#191c22] border-[#2d323f] hover:border-gray-500">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-sm text-gray-200">🪞 Сам с собой</span>
+              <span class="text-[11px] font-mono text-sky-300">Обе стороны</span>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-0.5">Подсказки работают за белых и за чёрных</p>
+          </button>
+        </div>
+
+        <!-- Параметры режима: Бот со своим ELO -->
+        <div id="modeConfig-bot" class="space-y-3 bg-[#16181d] p-3 rounded-xl border border-[#2b303c]">
+          <div class="flex items-center justify-between">
+            <label for="botEloInput" class="text-xs font-semibold text-gray-300">ELO бота (100–3800)</label>
+            <input id="botEloInput" type="number" min="100" max="3800" value="1500"
+              class="w-24 bg-[#252932] border border-[#3a4050] rounded-lg px-2 py-1 text-right font-mono text-sm font-bold text-amber-300 focus:outline-none focus:border-emerald-400" />
+          </div>
+          <input id="botEloSlider" type="range" min="100" max="3800" step="25" value="1500"
+            class="w-full accent-[#769656] cursor-pointer" />
+          <div class="flex justify-between text-[10px] font-mono text-gray-500">
+            <span>100</span>
+            <span>1000</span>
+            <span>2000</span>
+            <span>3000</span>
+            <span>3800</span>
+          </div>
+        </div>
+
+        <!-- Параметры режима: Против игрока из рейтинга -->
+        <div id="modeConfig-ranked" class="hidden space-y-2.5 bg-[#16181d] p-3 rounded-xl border border-[#2b303c]">
+          <label for="rankedOpponentSelect" class="block text-xs font-semibold text-gray-300">Соперник из рейтинга</label>
+          <select id="rankedOpponentSelect"
+            class="w-full bg-[#252932] border border-[#3a4050] rounded-lg px-2.5 py-2 text-xs font-medium text-white focus:outline-none focus:border-emerald-400">
+          </select>
+          <div id="selectedRankedPreview" class="flex items-center gap-2.5 pt-1 text-xs text-gray-300"></div>
+        </div>
+
+        <!-- Параметры режима: Сам с собой -->
+        <div id="modeConfig-self" class="hidden bg-[#16181d] p-3 rounded-xl border border-[#2b303c] text-xs text-gray-300 leading-relaxed">
+          Режим игры за обе стороны: делай ходы за белых и чёрных. Подсказки и оценка ходов работают для обоих цветов!
+        </div>
+
+        <!-- Выбор цвета за игрока (для режимов с ботом / рейтингом) -->
+        <div id="colorChoiceBox" class="space-y-1.5">
+          <span class="text-xs font-semibold text-gray-300 block">Твой цвет фигур</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="chooseWhiteBtn" class="py-2 px-3 rounded-xl text-xs font-bold border bg-[#252932] border-emerald-400 text-white transition">
+              ♔ Белые
+            </button>
+            <button id="chooseBlackBtn" class="py-2 px-3 rounded-xl text-xs font-bold border bg-[#16181d] border-[#2d323f] text-gray-400 hover:text-white transition">
+              ♚ Чёрные
+            </button>
+          </div>
+        </div>
+
+        <!-- Кнопки старта и рандомного подбора -->
+        <div class="space-y-2 pt-1">
+          <button id="startMatchBtn" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-[#769656] hover:bg-[#84a662] text-white shadow-lg shadow-[#769656]/20 transition flex items-center justify-center gap-2">
+            <span>▶</span>
+            <span>Начать новый матч</span>
+          </button>
+
+          <button id="randomMatchmakingBtn" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+            <span>🎲</span>
+            <span>Рандомный подбор (Регнуть)</span>
+          </button>
+        </div>
+
+        <!-- Панель статуса рандомного подбора -->
+        <div id="matchmakingBox" class="hidden bg-indigo-950/40 border border-indigo-500/40 rounded-xl p-3 text-xs space-y-1.5">
+          <div class="flex items-center justify-between font-semibold text-indigo-200">
+            <span id="matchmakingTitle">Поиск соперника...</span>
+            <span class="font-mono text-indigo-300 animate-pulse">●</span>
+          </div>
+          <p id="matchmakingDesc" class="text-indigo-300/80 text-[11px]">
+            Подбираем бота (100–3800 ELO) или редкого игрока из рейтинга...
+          </p>
+        </div>
+
+        <!-- Подсказка по управлению стрелками ПКМ -->
+        <div class="bg-[#16181d] border border-[#2b303c] rounded-xl p-2.5 text-[11px] text-gray-400 space-y-1">
+          <div class="font-semibold text-gray-200 flex items-center gap-1.5">
+            <span>🖱️</span> Анализ стрелками ПКМ
+          </div>
+          <p>• Зажми <strong class="text-gray-200">правую кнопку мыши</strong> на клетке/фигуре, наведи на цель и отпусти — нарисуется стрелка.</p>
+          <p>• Нажми <strong class="text-gray-200">левую кнопку мыши</strong> на доске — стрелки анализа очистятся.</p>
+        </div>
+      </div>
+
+      <!-- Центральная колонка: Большая доска, карточки игроков, статус хода и подсказок -->
+      <div class="flex flex-col items-center justify-center gap-2 min-w-0">
+
+        <!-- Верхняя карточка соперника / чёрных -->
+        <div id="topPlayerBar" style="width: clamp(300px, min(88vw, 760px), 800px);" class="bg-[#1e2128] border border-[#2d323f] rounded-xl px-3.5 py-2 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="topPlayerAvatar" src="" alt="" class="w-9 h-9 rounded-lg object-cover bg-[#252932] border border-[#3a4050] shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="topPlayerName" class="font-bold text-sm text-white truncate">Bot 1500</span>
+                <span id="topPlayerGm" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ГМ</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-gray-400">
+                <span id="topPlayerElo" class="font-mono text-amber-400 font-semibold">1500 ELO</span>
+                <span id="topPlayerRole" class="text-[11px] text-gray-500">• Чёрные</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="botThinkingIndicator" class="hidden items-center gap-2 bg-amber-500/15 border border-amber-400/40 text-amber-200 px-3 py-1 rounded-lg text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span id="botThinkingText">Бот думает...</span>
+          </div>
+        </div>
+
+        <!-- Обёртка увеличенной шахматной доски + SVG слой стрелок -->
+        <div style="width: clamp(300px, min(88vw, 760px), 800px); height: clamp(300px, min(88vw, 760px), 800px);" class="relative aspect-square shrink-0">
+          <div id="chessboard" class="chessboard-grid" oncontextmenu="return false;"></div>
+
+          <!-- SVG слой для зелёной стрелки подсказки и пользовательских стрелок ПКМ -->
+          <svg id="arrowsOverlay" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none z-10" oncontextmenu="return false;">
+            <defs>
+              <!-- Наконечник зелёной стрелки подсказки (как на 1-й картинке) -->
+              <marker id="hintArrowHead" markerWidth="4.2" markerHeight="4.2" refX="2.5" refY="2.1" orient="auto">
+                <polygon points="0 0, 4.2 2.1, 0 4.2" fill="#82b838" opacity="0.95" />
+              </marker>
+              <!-- Наконечник оранжево-жёлтой стрелки анализа ПКМ -->
+              <marker id="userArrowHead" markerWidth="4.2" markerHeight="4.2" refX="2.5" refY="2.1" orient="auto">
+                <polygon points="0 0, 4.2 2.1, 0 4.2" fill="#f59e0b" opacity="0.92" />
+              </marker>
+              <!-- Наконечник альтернативной синей/зелёной стрелки ПКМ -->
+              <marker id="userArrowAltHead" markerWidth="4.2" markerHeight="4.2" refX="2.5" refY="2.1" orient="auto">
+                <polygon points="0 0, 4.2 2.1, 0 4.2" fill="#38bdf8" opacity="0.92" />
+              </marker>
+            </defs>
+            <g id="hintArrowsGroup"></g>
+            <g id="userArrowsGroup"></g>
+            <g id="previewArrowGroup"></g>
+          </svg>
+        </div>
+
+        <!-- Нижняя карточка игрока / белых -->
+        <div id="bottomPlayerBar" style="width: clamp(300px, min(88vw, 760px), 800px);" class="bg-[#1e2128] border border-[#2d323f] rounded-xl px-3.5 py-2 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="bottomPlayerAvatar" src="" alt="" class="w-9 h-9 rounded-lg object-cover bg-[#252932] border border-[#3a4050] shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="bottomPlayerName" class="font-bold text-sm text-white truncate">Вы</span>
+                <span id="bottomPlayerGm" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ГМ</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-gray-400">
+                <span id="bottomPlayerElo" class="font-mono text-emerald-400 font-semibold">1200 ELO</span>
+                <span id="bottomPlayerRole" class="text-[11px] text-gray-500">• Белые</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Статус хода и подсказок -->
+          <div class="flex items-center gap-2">
+            <span id="turnIndicatorBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-gray-900">
+              Ход белых
+            </span>
+          </div>
+        </div>
+
+        <!-- Информационная полоса под доской: статус подсказки и кнопки действий -->
+        <div style="width: clamp(300px, min(88vw, 760px), 800px);" class="bg-[#1e2128] border border-[#2d323f] rounded-xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+          <div id="hintStatusText" class="text-xs text-gray-300 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+            <span>Подсказки активны</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="flipBoardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#252932] hover:bg-[#2f3440] border border-[#383e4d] text-gray-200 transition">
+              ⇅ Перевернуть
+            </button>
+            <button id="clearArrowsBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#252932] hover:bg-[#2f3440] border border-[#383e4d] text-gray-200 transition">
+              ✕ Стрелки
+            </button>
+            <button id="undoMoveBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#252932] hover:bg-[#2f3440] border border-[#383e4d] text-gray-200 transition">
+              ↶ Назад
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая колонка: Счётчик ходов + история ходов -->
+      <div class="space-y-3 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-3.5 shadow-xl">
+        <div class="flex items-center justify-between border-b border-[#2d323f] pb-2">
+          <h2 class="font-bold text-xs uppercase tracking-wider text-gray-200 flex items-center gap-1.5">
+            <span>📊</span> Счётчик ходов
+          </h2>
+          <span id="counterSideLabel" class="text-[11px] font-mono text-gray-400">Твои ходы</span>
+        </div>
+
+        <!-- Быстрая сводка по запрошенным примерам (Бриллиантовый, Хороший, Зевок и др.) -->
+        <div id="moveCounterList" class="space-y-1.5"></div>
+
+        <!-- История ходов партии -->
+        <div class="pt-2 border-t border-[#2d323f]">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">История ходов</h3>
+            <span id="movePlyCount" class="text-[11px] font-mono text-gray-500">0 ходов</span>
+          </div>
+          <div id="moveHistoryBox" class="max-h-48 overflow-y-auto bg-[#16181d] border border-[#2b303c] rounded-xl p-2 text-xs font-mono space-y-1 text-gray-300">
+            <div class="text-gray-500 text-center py-4">Ходов пока нет</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 2: РЕЙТИНГ ==================== -->
+    <section id="tab-rating" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Форма добавления нового игрока в рейтинг -->
+        <div class="lg:col-span-4 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-4 space-y-3.5 shadow-xl">
+          <div class="border-b border-[#2d323f] pb-2.5">
+            <h2 class="font-bold text-sm uppercase tracking-wider text-white flex items-center gap-2">
+              <span>➕</span> Добавить игрока в рейтинг
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">Укажи аватарку, ник или имя фамилию, ELO и статус ГМ</p>
+          </div>
+
+          <form id="addRatingPlayerForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Ник или Имя Фамилия</label>
+              <input id="newPlayerName" type="text" required placeholder="Например: Magnus Carlsen / ShadowKnight"
+                class="w-full bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#769656]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-gray-300 mb-1">Рейтинг ELO</label>
+                <input id="newPlayerElo" type="number" min="100" max="3800" value="2400" required
+                  class="w-full bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 focus:outline-none focus:border-[#769656]" />
+              </div>
+
+              <div class="flex flex-col justify-end">
+                <label class="flex items-center gap-2 bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 cursor-pointer">
+                  <input id="newPlayerGm" type="checkbox" class="w-4 h-4 accent-amber-400 rounded" />
+                  <span class="text-xs font-bold text-amber-300">Гроссмейстер (ГМ)</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Аватарка (URL или файл)</label>
+              <div class="flex gap-2">
+                <input id="newPlayerAvatarUrl" type="text" placeholder="https://... или выбери файл"
+                  class="flex-1 bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                <label class="px-3 py-2 rounded-xl bg-[#252932] hover:bg-[#303542] border border-[#3b4152] text-xs font-semibold cursor-pointer flex items-center shrink-0">
+                  <span>Файл</span>
+                  <input id="newPlayerAvatarFile" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+              <div class="flex items-center gap-2 mt-2">
+                <img id="newPlayerAvatarPreview" src="https://placehold.co/80x80/252932/f3f4f6?text=GM" alt="Preview"
+                  class="w-10 h-10 rounded-full object-cover border border-[#3b4152]" />
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-preset-avatar="https://placehold.co/120x120/1e293b/38bdf8?text=GM" class="preset-av-btn text-[11px] px-2 py-1 rounded bg-[#252932] hover:bg-[#303644] text-gray-300">Пресет 1</button>
+                  <button type="button" data-preset-avatar="https://placehold.co/120x120/3f1d2e/fda4af?text=PRO" class="preset-av-btn text-[11px] px-2 py-1 rounded bg-[#252932] hover:bg-[#303644] text-gray-300">Пресет 2</button>
+                  <button type="button" data-preset-avatar="https://placehold.co/120x120/14332a/6ee7b7?text=♟" class="preset-av-btn text-[11px] px-2 py-1 rounded bg-[#252932] hover:bg-[#303644] text-gray-300">Пресет 3</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl font-bold text-sm bg-[#769656] hover:bg-[#84a662] text-white transition shadow">
+              Добавить в таблицу рейтинга
+            </button>
+          </form>
+        </div>
+
+        <!-- Таблица рейтинга с Drag & Drop -->
+        <div class="lg:col-span-8 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2d323f] pb-2.5">
+            <div>
+              <h2 class="font-bold text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                <span>🏆</span> Таблица рейтинга (Drag & Drop)
+              </h2>
+              <p class="text-xs text-gray-400 mt-0.5">Перетаскивай карточки игроков за ручку ⋮⋮, редактируй данные, удаляй или нажми «Сыграть»</p>
+            </div>
+            <button id="resetRatingBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#252932] hover:bg-[#313644] border border-[#3a4050] text-gray-300 transition">
+              Сбросить к стандарту
+            </button>
+          </div>
+
+          <div id="ratingListContainer" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 3: ПРОФИЛЬ ==================== -->
+    <section id="tab-profile" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Карточка профиля и редактирование -->
+        <div class="lg:col-span-5 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-5 space-y-4 shadow-xl">
+          <div class="flex items-center gap-4 border-b border-[#2d323f] pb-4">
+            <img id="profilePageAvatar" src="" alt="Profile Avatar"
+              class="w-20 h-20 rounded-2xl object-cover border-2 border-[#769656] bg-[#252932]" />
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <h2 id="profilePageDisplayName" class="text-xl font-extrabold text-white">Игрок</h2>
+                <span id="profilePageGmBadge" class="hidden text-xs font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ГМ</span>
+              </div>
+              <div class="text-sm font-mono font-bold text-amber-400">
+                Текущий ELO: <span id="profilePageElo">1200</span>
+              </div>
+              <div id="profileStatsSummary" class="text-xs text-gray-400">
+                Матчей: 0 • Побед: 0 • Поражений: 0 • Ничьих: 0
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Твой ник или имя</label>
+              <input id="profileNickInput" type="text"
+                class="w-full bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#769656]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Твой ELO</label>
+              <input id="profileEloInput" type="number" min="100" max="3800"
+                class="w-full bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-sm font-mono font-bold text-emerald-300 focus:outline-none focus:border-[#769656]" />
+            </div>
+
+            <div class="flex items-center justify-between bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2">
+              <span class="text-xs font-semibold text-gray-300">Статус ГМ (Гроссмейстер)</span>
+              <input id="profileGmCheckbox" type="checkbox" class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Аватарка профиля (URL или файл)</label>
+              <div class="flex gap-2">
+                <input id="profileAvatarUrlInput" type="text"
+                  class="flex-1 bg-[#16181d] border border-[#343a49] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#769656]" />
+                <label class="px-3 py-2 rounded-xl bg-[#252932] hover:bg-[#303542] border border-[#3b4152] text-xs font-semibold cursor-pointer flex items-center shrink-0">
+                  <span>Загрузить</span>
+                  <input id="profileAvatarFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <button id="saveProfileBtn" class="w-full py-2.5 rounded-xl font-bold text-sm bg-[#769656] hover:bg-[#84a662] text-white transition">
+              Сохранить профиль
+            </button>
+          </div>
+        </div>
+
+        <!-- Последние матчи -->
+        <div class="lg:col-span-7 bg-[#1e2128] border border-[#2d323f] rounded-2xl p-5 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between border-b border-[#2d323f] pb-3">
+            <div>
+              <h3 class="font-bold text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                <span>🕒</span> Последние матчи
+              </h3>
+              <p class="text-xs text-gray-400 mt-0.5">История сыгранных партий, изменение ELO и качество ходов</p>
+            </div>
+            <button id="clearMatchHistoryBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#252932] hover:bg-[#313644] border border-[#3a4050] text-gray-300 transition">
+              Очистить историю
+            </button>
+          </div>
+
+          <div id="recentMatchesList" class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ОТДЕЛЬНОЕ ОКНО ПОДСКАЗОК И ФИЛЬТРА ХОДОВ ==================== -->
+  <aside id="hintFloatingWindow"
+    class="fixed top-20 right-3 sm:right-6 z-40 w-[calc(100vw-24px)] max-w-sm bg-[#1a1d24]/98 backdrop-blur-md border border-teal-500/40 rounded-2xl shadow-2xl overflow-hidden">
+    <!-- Заголовок окна (можно перетаскивать за шапку) -->
+    <div id="hintWindowDragHandle" class="bg-gradient-to-r from-teal-900/60 to-[#232732] px-4 py-3 border-b border-[#2f3544] flex items-center justify-between cursor-move">
+      <div class="flex items-center gap-2">
+        <span class="text-base">🎯</span>
+        <div>
+          <h3 class="font-bold text-sm text-white leading-tight">Подсказки и фильтр ходов</h3>
+          <p class="text-[10px] text-teal-200/80">Стрелки хода • ELO интеллекта • Тип хода</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Вкл / Выкл подсказок -->
+        <label class="inline-flex items-center cursor-pointer">
+          <input id="hintsEnabledToggle" type="checkbox" checked class="sr-only peer" />
+          <div class="w-10 h-5 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500 relative"></div>
+        </label>
+        <button id="closeHintWindowBtn" class="text-gray-400 hover:text-white text-sm px-1.5 py-0.5 rounded hover:bg-white/10" title="Скрыть окно">✕</button>
+      </div>
+    </div>
+
+    <div class="p-4 space-y-4 max-h-[75vh] overflow-y-auto">
+      <!-- Выбор ELO подсказок -->
+      <div class="bg-[#13151a] border border-[#292e3b] rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="hintEloInput" class="text-xs font-bold text-gray-200">ELO подсказок</label>
+          <div class="flex items-center gap-1.5">
+            <input id="hintEloInput" type="number" min="100" max="3800" value="2000"
+              class="w-20 bg-[#222630] border border-[#3a4050] rounded-lg px-2 py-1 text-right font-mono text-xs font-bold text-teal-300 focus:outline-none focus:border-teal-400" />
+            <span class="text-[11px] font-mono text-gray-400">ELO</span>
+          </div>
+        </div>
+        <input id="hintEloSlider" type="range" min="100" max="3800" step="25" value="2000"
+          class="w-full accent-teal-400 cursor-pointer" />
+        <p id="hintEloDescription" class="text-[11px] text-gray-400">
+          Уровень ~2000 ELO: ищет сильные тактические и позиционные ходы.
+        </p>
+      </div>
+
+      <!-- Выбор разрешённых типов ходов (по 2-й картинке) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-200">Какими ходами подсказывать</span>
+          <div class="flex items-center gap-1.5">
+            <button id="selectAllMoveTypesBtn" type="button" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-500/30">
+              Все ходы
+            </button>
+            <button id="clearAllMoveTypesBtn" type="button" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#252932] hover:bg-[#313644] text-gray-300 border border-[#3a4050]">
+              Сбросить
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-gray-400 leading-snug">
+          Если выбранного типа хода в позиции нет (например, только «Бриллиантовый»), подсказка не появится.
+        </p>
+
+        <div id="hintMoveTypesContainer" class="space-y-1"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Модальное окно превращения пешки -->
+  <div id="promotionModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#1e2128] border border-[#383e4d] rounded-2xl p-5 max-w-xs w-full text-center space-y-4 shadow-2xl">
+      <h3 class="font-bold text-base text-white">Превращение пешки</h3>
+      <p class="text-xs text-gray-400">Выбери фигуру, в которую превратится пешка</p>
+      <div id="promotionChoices" class="grid grid-cols-4 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно завершения партии -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#1e2128] border border-[#383e4d] rounded-2xl p-5 max-w-sm w-full text-center space-y-4 shadow-2xl">
+      <div id="gameOverIcon" class="text-4xl">🏆</div>
+      <h3 id="gameOverTitle" class="text-lg font-extrabold text-white">Партия завершена</h3>
+      <p id="gameOverReason" class="text-xs text-gray-300"></p>
+      <div id="gameOverEloChange" class="text-sm font-mono font-bold text-amber-300"></div>
+      <div class="flex gap-2 pt-1">
+        <button id="rematchBtn" class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-[#769656] hover:bg-[#84a662] text-white transition">
+          Новая партия
+        </button>
+        <button id="closeGameOverBtn" class="px-4 py-2.5 rounded-xl font-bold text-xs bg-[#252932] hover:bg-[#313644] text-gray-200 transition">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Плавающий элемент перетаскиваемой фигуры -->
+  <div id="floatingPiece" class="dragging-floating hidden"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. КЛАССИФИКАЦИЯ ХОДОВ (ПО 2-Й КАРТИНКЕ)
+     * =========================================================================
+     */
+    const MOVE_CLASSIFICATIONS = [
+      {
+        id: 'brilliant',
+        label: 'Brilliant',
+        ruLabel: 'Бриллиантовый',
+        symbol: '!!',
+        color: '#1baca6',
+        textColor: '#25d6cf',
+        badgeBg: '#1baca6',
+      },
+      {
+        id: 'great',
+        label: 'Great Move',
+        ruLabel: 'Отличный ход',
+        symbol: '!',
+        color: '#5c8bb0',
+        textColor: '#7eb2db',
+        badgeBg: '#5c8bb0',
+      },
+      {
+        id: 'best',
+        label: 'Best Move',
+        ruLabel: 'Лучший ход',
+        symbol: '★',
+        color: '#96bc4b',
+        textColor: '#a8cf5c',
+        badgeBg: '#96bc4b',
+      },
+      {
+        id: 'excellent',
+        label: 'Excellent',
+        ruLabel: 'Превосходный',
+        symbol: '👍',
+        color: '#81b64c',
+        textColor: '#96cc60',
+        badgeBg: '#81b64c',
+      },
+      {
+        id: 'good',
+        label: 'Good',
+        ruLabel: 'Хороший',
+        symbol: '✓',
+        color: '#96af8b',
+        textColor: '#aec7a3',
+        badgeBg: '#7f9c73',
+      },
+      {
+        id: 'book',
+        label: 'Book',
+        ruLabel: 'Книжный',
+        symbol: '📖',
+        color: '#b58863',
+        textColor: '#cfa27e',
+        badgeBg: '#a87954',
+      },
+      {
+        id: 'inaccuracy',
+        label: 'Inaccuracy',
+        ruLabel: 'Неточность',
+        symbol: '?!',
+        color: '#f7c631',
+        textColor: '#f7c631',
+        badgeBg: '#e0ad18',
+      },
+      {
+        id: 'mistake',
+        label: 'Mistake',
+        ruLabel: 'Ошибка',
+        symbol: '?',
+        color: '#ffa459',
+        textColor: '#ffa459',
+        badgeBg: '#eb8b3d',
+      },
+      {
+        id: 'miss',
+        label: 'Miss',
+        ruLabel: 'Упущенный',
+        symbol: '✕',
+        color: '#fa6250',
+        textColor: '#fa7666',
+        badgeBg: '#e34b39',
+      },
+      {
+        id: 'blunder',
+        label: 'Blunder',
+        ruLabel: 'Зевок',
+        symbol: '??',
+        color: '#ca3431',
+        textColor: '#e84c49',
+        badgeBg: '#ca3431',
+      },
+    ];
+
+    const CLASS_MAP = Object.fromEntries(MOVE_CLASSIFICATIONS.map(c => [c.id, c]));
+
+    /**
+     * =========================================================================
+     * 2. ГРАФИЧЕСКИЕ SVG ФИГУРЫ (ПО СТИЛЮ 3-Й И 1-Й КАРТИНОК)
+     * =========================================================================
+     */
+    function getPieceSVG(color, type) {
+      // Строгий графичный стиль с чётким контуром как на прикреплённых изображениях
+      const isWhite = color === 'w';
+      const fill = isWhite ? '#ffffff' : '#232529';
+      const stroke = '#141619';
+      const innerStroke = isWhite ? '#141619' : '#6c727f';
+      const sw = '2.4';
+
+      const paths = {
+        p: `
+          <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"
+            fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>
+        `,
+        r: `
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linejoin="miter"/>
+            <path d="M34 14l-3 3H14l-3-3"/>
+            <path d="M31 17v12.5H14V17"/>
+            <path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/>
+            <path d="M14 17h17" fill="none" stroke="${innerStroke}" stroke-width="1.6"/>
+          </g>
+        `,
+        n: `
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18"/>
+            <path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10"/>
+            <circle cx="15" cy="15.5" r="1.3" fill="${innerStroke}" stroke="none"/>
+            <circle cx="24.5" cy="15.5" r="1.2" fill="${innerStroke}" stroke="none"/>
+          </g>
+        `,
+        b: `
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/>
+            <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+            <circle cx="22.5" cy="8" r="2.5"/>
+            <path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none" stroke="${innerStroke}" stroke-width="2"/>
+          </g>
+        `,
+        q: `
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="12" r="2.2"/>
+            <circle cx="14" cy="9" r="2.2"/>
+            <circle cx="22.5" cy="8" r="2.2"/>
+            <circle cx="31" cy="9" r="2.2"/>
+            <circle cx="39" cy="12" r="2.2"/>
+            <path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linejoin="miter"/>
+            <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+            <path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c4-1.5 17-1.5 21 0" fill="none" stroke="${innerStroke}" stroke-width="1.6"/>
+          </g>
+        `,
+        k: `
+          <g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22.5 11.63V6M20 8h5" stroke="${stroke}" stroke-width="2.6"/>
+            <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+            <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4v3.5-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10.5 5 10.5v7z"/>
+            <path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" fill="none" stroke="${innerStroke}" stroke-width="1.6"/>
+          </g>
+        `,
+      };
+
+      return `<svg viewBox="0 0 45 45" class="piece-svg" aria-hidden="true">${paths[type]}</svg>`;
+    }
+
+    /**
+     * =========================================================================
+     * 3. ПОЛНЫЙ ШАХМАТНЫЙ ДВИЖОК (ПРАВИЛА, РОКИРОВКА, ВЗЯТИЕ НА ПРОХОДЕ,
+     *    ПРЕВРАЩЕНИЕ, ШАХ/МАТ/ПАТ, ОЦЕНКА ПОЗИЦИИ, БОТ И УМНЫЕ ПОДСКАЗКИ)
+     * =========================================================================
+     */
+    const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+    // Позиционные таблицы для осмысленной оценки
+    const PAWN_PST = [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [50, 50, 50, 50, 50, 50, 50, 50],
+      [10, 10, 20, 30, 30, 20, 10, 10],
+      [5, 5, 10, 27, 27, 10, 5, 5],
+      [0, 0, 0, 24, 24, 0, 0, 0],
+      [5, -5, -10, 0, 0, -10, -5, 5],
+      [5, 10, 10, -20, -20, 10, 10, 5],
+      [0, 0, 0, 0, 0, 0, 0, 0],
+    ];
+
+    const KNIGHT_PST = [
+      [-50, -40, -30, -30, -30, -30, -40, -50],
+      [-40, -20, 0, 0, 0, 0, -20, -40],
+      [-30, 0, 10, 15, 15, 10, 0, -30],
+      [-30, 5, 15, 20, 20, 15, 5, -30],
+      [-30, 0, 15, 20, 20, 15, 0, -30],
+      [-30, 5, 10, 15, 15, 10, 5, -30],
+      [-40, -20, 0, 5, 5, 0, -20, -40],
+      [-50, -40, -30, -30, -30, -30, -40, -50],
+    ];
+
+    const BISHOP_PST = [
+      [-20, -10, -10, -10, -10, -10, -10, -20],
+      [-10, 0, 0, 0, 0, 0, 0, -10],
+      [-10, 0, 5, 10, 10, 5, 0, -10],
+      [-10, 5, 5, 10, 10, 5, 5, -10],
+      [-10, 0, 10, 10, 10, 10, 0, -10],
+      [-10, 10, 10, 10, 10, 10, 10, -10],
+      [-10, 5, 0, 0, 0, 0, 5, -10],
+      [-20, -10, -10, -10, -10, -10, -10, -20],
+    ];
+
+    const CENTER_PST = [
+      [-10, -5, -5, -5, -5, -5, -5, -10],
+      [-5, 0, 0, 0, 0, 0, 0, -5],
+      [-5, 0, 5, 5, 5, 5, 0, -5],
+      [-5, 0, 5, 8, 8, 5, 0, -5],
+      [-5, 0, 5, 8, 8, 5, 0, -5],
+      [-5, 0, 5, 5, 5, 5, 0, -5],
+      [-5, 0, 0, 0, 0, 0, 0, -5],
+      [-10, -5, -5, -5, -5, -5, -5, -10],
+    ];
+
+    function createInitialGameState() {
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const backRank = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+      for (let c = 0; c < 8; c++) {
+        board[0][c] = { color: 'b', type: backRank[c] };
+        board[1][c] = { color: 'b', type: 'p' };
+        board[6][c] = { color: 'w', type: 'p' };
+        board[7][c] = { color: 'w', type: 'r' };
+        board[7][c].type = backRank[c];
+      }
+      return {
+        board,
+        turn: 'w',
+        castling: { wK: true, wQ: true, bK: true, bQ: true },
+        enPassant: null, // { r, c } клетка взятия на проходе
+        halfmoveClock: 0,
+        fullmoveNumber: 1,
+        history: [], // массив выполненных ходов с метаданными
+      };
+    }
+
+    function cloneState(st) {
+      return {
+        board: st.board.map(row => row.map(cell => (cell ? { ...cell } : null))),
+        turn: st.turn,
+        castling: { ...st.castling },
+        enPassant: st.enPassant ? { ...st.enPassant } : null,
+        halfmoveClock: st.halfmoveClock,
+        fullmoveNumber: st.fullmoveNumber,
+        history: st.history.slice(),
+      };
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function coordsToAlgebraic(r, c) {
+      const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      return `${files[c]}${8 - r}`;
+    }
+
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === color && p.type === 'k') {
+            return { r, c };
+          }
+        }
+      }
+      return null;
+    }
+
+    // Проверяет, атакована ли клетка (tr, tc) фигурами стороны byColor
+    function isSquareAttacked(board, tr, tc, byColor) {
+      // Атаки пешек
+      const pawnDir = byColor === 'w' ? 1 : -1; // белая пешка на (tr+1, tc±1) бьёт (tr, tc)
+      for (const dc of [-1, 1]) {
+        const pr = tr + pawnDir;
+        const pc = tc + dc;
+        if (inBounds(pr, pc)) {
+          const p = board[pr][pc];
+          if (p && p.color === byColor && p.type === 'p') return true;
+        }
+      }
+
+      // Атаки коней
+      const knightJumps = [
+        [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+        [1, -2], [1, 2], [2, -1], [2, 1],
+      ];
+      for (const [dr, dc] of knightJumps) {
+        const nr = tr + dr;
+        const nc = tc + dc;
+        if (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p && p.color === byColor && p.type === 'n') return true;
+        }
+      }
+
+      // Атаки ладей и ферзей по ортогоналям
+      const orthoDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of orthoDirs) {
+        let nr = tr + dr;
+        let nc = tc + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === byColor && (p.type === 'r' || p.type === 'q')) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      // Атаки слонов и ферзей по диагоналям
+      const diagDirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+      for (const [dr, dc] of diagDirs) {
+        let nr = tr + dr;
+        let nc = tc + dc;
+        while (inBounds(nr, nc)) {
+          const p = board[nr][nc];
+          if (p) {
+            if (p.color === byColor && (p.type === 'b' || p.type === 'q')) return true;
+            break;
+          }
+          nr += dr;
+          nc += dc;
+        }
+      }
+
+      // Атаки короля
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = tr + dr;
+          const nc = tc + dc;
+          if (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p && p.color === byColor && p.type === 'k') return true;
+          }
+        }
+      }
+
+      return false;
+    }
+
+    function isKingInCheck(board, color) {
+      const kingPos = findKing(board, color);
+      if (!kingPos) return false;
+      const opp = color === 'w' ? 'b' : 'w';
+      return isSquareAttacked(board, kingPos.r, kingPos.c, opp);
+    }
+
+    // Генерация псевдолегальных ходов
+    function generatePseudoMoves(st, color = st.turn) {
+      const moves = [];
+      const board = st.board;
+      const opp = color === 'w' ? 'b' : 'w';
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = board[r][c];
+          if (!piece || piece.color !== color) continue;
+
+          if (piece.type === 'p') {
+            const dir = color === 'w' ? -1 : 1;
+            const startRow = color === 'w' ? 6 : 1;
+            const promoRow = color === 'w' ? 0 : 7;
+
+            // Шаг вперёд
+            const nr1 = r + dir;
+            if (inBounds(nr1, c) && !board[nr1][c]) {
+              if (nr1 === promoRow) {
+                for (const promo of ['q', 'r', 'b', 'n']) {
+                  moves.push({ from: { r, c }, to: { r: nr1, c }, piece, captured: null, promotion: promo });
+                }
+              } else {
+                moves.push({ from: { r, c }, to: { r: nr1, c }, piece, captured: null });
+              }
+
+              // Двойной шаг с начальной линии
+              const nr2 = r + dir * 2;
+              if (r === startRow && inBounds(nr2, c) && !board[nr2][c]) {
+                moves.push({
+                  from: { r, c },
+                  to: { r: nr2, c },
+                  piece,
+                  captured: null,
+                  doublePawnPush: true,
+                  newEnPassant: { r: nr1, c },
+                });
+              }
+            }
+
+            // Взятия по диагонали и взятие на проходе
+            for (const dc of [-1, 1]) {
+              const nc = c + dc;
+              if (!inBounds(nr1, nc)) continue;
+              const target = board[nr1][nc];
+              if (target && target.color === opp) {
+                if (nr1 === promoRow) {
+                  for (const promo of ['q', 'r', 'b', 'n']) {
+                    moves.push({ from: { r, c }, to: { r: nr1, c: nc }, piece, captured: target, promotion: promo });
+                  }
+                } else {
+                  moves.push({ from: { r, c }, to: { r: nr1, c: nc }, piece, captured: target });
+                }
+              } else if (st.enPassant && st.enPassant.r === nr1 && st.enPassant.c === nc) {
+                const capPawn = board[r][nc];
+                if (capPawn && capPawn.color === opp && capPawn.type === 'p') {
+                  moves.push({
+                    from: { r, c },
+                    to: { r: nr1, c: nc },
+                    piece,
+                    captured: capPawn,
+                    enPassantCapture: { r, c: nc },
+                  });
+                }
+              }
+            }
+          } else if (piece.type === 'n') {
+            const jumps = [
+              [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+              [1, -2], [1, 2], [2, -1], [2, 1],
+            ];
+            for (const [dr, dc] of jumps) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (!inBounds(nr, nc)) continue;
+              const target = board[nr][nc];
+              if (!target || target.color !== color) {
+                moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece, captured: target || null });
+              }
+            }
+          } else if (piece.type === 'b' || piece.type === 'r' || piece.type === 'q') {
+            const dirs = [];
+            if (piece.type === 'b' || piece.type === 'q') {
+              dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+            }
+            if (piece.type === 'r' || piece.type === 'q') {
+              dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+            }
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr;
+              let nc = c + dc;
+              while (inBounds(nr, nc)) {
+                const target = board[nr][nc];
+                if (!target) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece, captured: null });
+                } else {
+                  if (target.color !== color) {
+                    moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece, captured: target });
+                  }
+                  break;
+                }
+                nr += dr;
+                nc += dc;
+              }
+            }
+          } else if (piece.type === 'k') {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr;
+                const nc = c + dc;
+                if (!inBounds(nr, nc)) continue;
+                const target = board[nr][nc];
+                if (!target || target.color !== color) {
+                  moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece, captured: target || null });
+                }
+              }
+            }
+
+            // Рокировка
+            const homeRow = color === 'w' ? 7 : 0;
+            if (r === homeRow && c === 4 && !isSquareAttacked(board, homeRow, 4, opp)) {
+              const kSide = color === 'w' ? st.castling.wK : st.castling.bK;
+              const qSide = color === 'w' ? st.castling.wQ : st.castling.bQ;
+
+              if (kSide && !board[homeRow][5] && !board[homeRow][6] &&
+                board[homeRow][7]?.type === 'r' && board[homeRow][7]?.color === color &&
+                !isSquareAttacked(board, homeRow, 5, opp) &&
+                !isSquareAttacked(board, homeRow, 6, opp)) {
+                moves.push({
+                  from: { r: homeRow, c: 4 },
+                  to: { r: homeRow, c: 6 },
+                  piece,
+                  captured: null,
+                  castle: 'K',
+                });
+              }
+
+              if (qSide && !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] &&
+                board[homeRow][0]?.type === 'r' && board[homeRow][0]?.color === color &&
+                !isSquareAttacked(board, homeRow, 3, opp) &&
+                !isSquareAttacked(board, homeRow, 2, opp)) {
+                moves.push({
+                  from: { r: homeRow, c: 4 },
+                  to: { r: homeRow, c: 2 },
+                  piece,
+                  captured: null,
+                  castle: 'Q',
+                });
+              }
+            }
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    // Применение хода к копии состояния
+    function applyMoveToState(st, move, extraMeta = {}) {
+      const next = cloneState(st);
+      const { from, to } = move;
+      const movingPiece = next.board[from.r][from.c];
+      next.board[from.r][from.c] = null;
+
+      let capturedPiece = move.captured ? { ...move.captured } : null;
+
+      if (move.enPassantCapture) {
+        capturedPiece = { ...next.board[move.enPassantCapture.r][move.enPassantCapture.c] };
+        next.board[move.enPassantCapture.r][move.enPassantCapture.c] = null;
+      }
+
+      const placedPiece = move.promotion
+        ? { color: movingPiece.color, type: move.promotion }
+        : { ...movingPiece };
+      next.board[to.r][to.c] = placedPiece;
+
+      // Рокировка — перемещаем ладью
+      if (move.castle) {
+        const row = movingPiece.color === 'w' ? 7 : 0;
+        if (move.castle === 'K') {
+          next.board[row][5] = next.board[row][7];
+          next.board[row][7] = null;
+        } else if (move.castle === 'Q') {
+          next.board[row][3] = next.board[row][0];
+          next.board[row][0] = null;
+        }
+      }
+
+      // Обновление прав на рокировку
+      if (movingPiece.type === 'k') {
+        if (movingPiece.color === 'w') {
+          next.castling.wK = false;
+          next.castling.wQ = false;
+        } else {
+          next.castling.bK = false;
+          next.castling.bQ = false;
+        }
+      }
+      if (movingPiece.type === 'r') {
+        if (from.r === 7 && from.c === 7) next.castling.wK = false;
+        if (from.r === 7 && from.c === 0) next.castling.wQ = false;
+        if (from.r === 0 && from.c === 7) next.castling.bK = false;
+        if (from.r === 0 && from.c === 0) next.castling.bQ = false;
+      }
+      if (to.r === 7 && to.c === 7) next.castling.wK = false;
+      if (to.r === 7 && to.c === 0) next.castling.wQ = false;
+      if (to.r === 0 && to.c === 7) next.castling.bK = false;
+      if (to.r === 0 && to.c === 0) next.castling.bQ = false;
+
+      // En passant
+      next.enPassant = move.newEnPassant ? { ...move.newEnPassant } : null;
+
+      if (movingPiece.type === 'p' || capturedPiece) {
+        next.halfmoveClock = 0;
+      } else {
+        next.halfmoveClock += 1;
+      }
+
+      if (st.turn === 'b') {
+        next.fullmoveNumber += 1;
+      }
+
+      const prevTurn = st.turn;
+      next.turn = prevTurn === 'w' ? 'b' : 'w';
+
+      const san = formatMoveSAN(st, move, next);
+      next.history.push({
+        from,
+        to,
+        color: prevTurn,
+        pieceType: movingPiece.type,
+        captured: capturedPiece,
+        promotion: move.promotion || null,
+        castle: move.castle || null,
+        san,
+        classification: extraMeta.classification || null,
+        prevStateSnapshot: cloneState(st),
+      });
+
+      return next;
+    }
+
+    function getLegalMoves(st, color = st.turn) {
+      const pseudo = generatePseudoMoves(st, color);
+      const legal = [];
+      for (const m of pseudo) {
+        const testState = applyMoveToState(st, m);
+        if (!isKingInCheck(testState.board, color)) {
+          legal.push(m);
+        }
+      }
+      return legal;
+    }
+
+    function formatMoveSAN(beforeSt, move, afterSt) {
+      if (move.castle === 'K') return 'O-O';
+      if (move.castle === 'Q') return 'O-O-O';
+      const pieceLetters = { p: '', n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' };
+      const pLetter = pieceLetters[move.piece.type];
+      const cap = move.captured || move.enPassantCapture ? 'x' : '';
+      const fromFile = move.piece.type === 'p' && cap ? coordsToAlgebraic(move.from.r, move.from.c)[0] : '';
+      const dest = coordsToAlgebraic(move.to.r, move.to.c);
+      const promo = move.promotion ? `=${move.promotion.toUpperCase()}` : '';
+      const checkSuffix = isKingInCheck(afterSt.board, afterSt.turn) ? '+' : '';
+      return `${pLetter}${fromFile}${cap}${dest}${promo}${checkSuffix}`;
+    }
+
+    // Статическая оценка позиции в сантипешках с точки зрения `perspectiveColor`
+    function evaluateBoard(board, perspectiveColor) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const pr = p.color === 'w' ? r : 7 - r;
+          let pst = 0;
+          if (p.type === 'p') pst = PAWN_PST[pr][c];
+          else if (p.type === 'n') pst = KNIGHT_PST[pr][c];
+          else if (p.type === 'b') pst = BISHOP_PST[pr][c];
+          else pst = CENTER_PST[pr][c];
+
+          const val = PIECE_VALUES[p.type] + pst;
+          score += p.color === perspectiveColor ? val : -val;
+        }
+      }
+      return score;
+    }
+
+    // Minimax с альфа-бета отсечением
+    function minimax(st, depth, alpha, beta, maximizing, perspectiveColor) {
+      const legal = getLegalMoves(st, st.turn);
+      if (legal.length === 0) {
+        if (isKingInCheck(st.board, st.turn)) {
+          return st.turn === perspectiveColor ? -99999 - depth * 100 : 99999 + depth * 100;
+        }
+        return 0; // Пат
+      }
+      if (depth === 0) {
+        return evaluateBoard(st.board, perspectiveColor);
+      }
+
+      // Лёгкая сортировка ходов (сначала взятия)
+      legal.sort((a, b) => (b.captured ? PIECE_VALUES[b.captured.type] : 0) - (a.captured ? PIECE_VALUES[a.captured.type] : 0));
+
+      if (maximizing) {
+        let maxEval = -Infinity;
+        for (const m of legal) {
+          const next = applyMoveToState(st, m);
+          const ev = minimax(next, depth - 1, alpha, beta, false, perspectiveColor);
+          if (ev > maxEval) maxEval = ev;
+          if (ev > alpha) alpha = ev;
+          if (beta <= alpha) break;
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (const m of legal) {
+          const next = applyMoveToState(st, m);
+          const ev = minimax(next, depth - 1, alpha, beta, true, perspectiveColor);
+          if (ev < minEval) minEval = ev;
+          if (ev < beta) beta = ev;
+          if (beta <= alpha) break;
+        }
+        return minEval;
+      }
+    }
+
+    // Оценка всех легальных ходов с учётом ELO (от 100 до 3800)
+    function rankMovesForElo(st, elo) {
+      const legal = getLegalMoves(st, st.turn);
+      if (legal.length === 0) return [];
+
+      const clampedElo = Math.max(100, Math.min(3800, Number(elo) || 1200));
+      let depth = 1;
+      if (clampedElo >= 2600) depth = 3;
+      else if (clampedElo >= 1500) depth = 2;
+
+      const perspective = st.turn;
+      const evaluated = legal.map(move => {
+        const next = applyMoveToState(st, move);
+        const rawScore = minimax(next, depth - 1, -Infinity, Infinity, false, perspective);
+        // Шум зависит от ELO: на 100 ELO сильный разброс, на 3800 ELO почти чистая оценка
+        const noiseScale = Math.max(8, (3900 - clampedElo) * 0.14);
+        const noise = (Math.random() - 0.5) * 2 * noiseScale;
+        return {
+          move,
+          nextState: next,
+          rawScore,
+          noisyScore: rawScore + noise,
+        };
+      });
+
+      evaluated.sort((a, b) => b.noisyScore - a.noisyScore);
+      return evaluated;
+    }
+
+    // Классификация сделанного хода по образцу 2-й картинки
+    function classifyPlayerMove(beforeSt, chosenMove, afterSt) {
+      const moverColor = beforeSt.turn;
+      const legalBefore = getLegalMoves(beforeSt, moverColor);
+      if (legalBefore.length === 0) return CLASS_MAP.good;
+
+      // Оцениваем все легальные ходы до хода
+      const scored = legalBefore.map(m => {
+        const ns = applyMoveToState(beforeSt, m);
+        const sc = minimax(ns, 1, -Infinity, Infinity, false, moverColor);
+        return { move: m, nextState: ns, score: sc };
+      });
+      scored.sort((a, b) => b.score - a.score);
+
+      const bestEntry = scored[0];
+      const secondEntry = scored[1] || bestEntry;
+      const chosenEntry = scored.find(
+        item =>
+          item.move.from.r === chosenMove.from.r &&
+          item.move.from.c === chosenMove.from.c &&
+          item.move.to.r === chosenMove.to.r &&
+          item.move.to.c === chosenMove.to.c &&
+          (item.move.promotion || null) === (chosenMove.promotion || null)
+      ) || {
+        move: chosenMove,
+        nextState: afterSt,
+        score: minimax(afterSt, 1, -Infinity, Infinity, false, moverColor),
+      };
+
+      const loss = bestEntry.score - chosenEntry.score; // потеря сантипешек относительно лучшего хода
+      const isBest =
+        chosenMove.from.r === bestEntry.move.from.r &&
+        chosenMove.from.c === bestEntry.move.from.c &&
+        chosenMove.to.r === bestEntry.move.to.r &&
+        chosenMove.to.c === bestEntry.move.to.c;
+
+      // Книжный ход в дебюте (первые 6 полуходов)
+      if (beforeSt.history.length < 6 && loss <= 25 && !chosenMove.captured) {
+        if (beforeSt.history.length < 4 && Math.random() < 0.45) {
+          return CLASS_MAP.book;
+        }
+      }
+
+      // Бриллиантовый ход: сильный ход/жертва или контратака с заметным преимуществом
+      const isSacrifice =
+        (chosenMove.captured && PIECE_VALUES[chosenMove.piece.type] > PIECE_VALUES[chosenMove.captured.type]) ||
+        (!chosenMove.captured && chosenEntry.score >= 160 && isBest && (bestEntry.score - secondEntry.score >= 90));
+
+      if (isSacrifice && loss <= 20) {
+        return CLASS_MAP.brilliant;
+      }
+
+      // Отличный ход (!): единственный или заметно сильнейший ход в сложной позиции
+      if (isBest && (bestEntry.score - secondEntry.score >= 65 || isKingInCheck(afterSt.board, afterSt.turn))) {
+        return CLASS_MAP.great;
+      }
+
+      if (isBest || loss <= 12) {
+        return CLASS_MAP.best;
+      }
+
+      if (loss <= 35) {
+        return CLASS_MAP.excellent;
+      }
+
+      if (loss <= 75) {
+        return CLASS_MAP.good;
+      }
+
+      if (loss <= 140) {
+        return CLASS_MAP.inaccuracy;
+      }
+
+      if (loss <= 260) {
+        // Если упущена сильная тактика/выигрыш
+        if (bestEntry.score - chosenEntry.score >= 190 && chosenMove.captured === null) {
+          return CLASS_MAP.miss;
+        }
+        return CLASS_MAP.mistake;
+      }
+
+      return CLASS_MAP.blunder;
+    }
+
+    // Выбор хода для бота с учётом его ELO
+    function chooseBotMove(st, botElo) {
+      const ranked = rankMovesForElo(st, botElo);
+      if (ranked.length === 0) return null;
+
+      const elo = Math.max(100, Math.min(3800, Number(botElo) || 1200));
+      if (elo >= 2400) {
+    // Поиск подсказки согласно текущему ELO подсказок и выбранным типам ходов.
+    // Всегда приоритизирует лучший доступный разрешённый тип хода (в первую очередь «Бриллиантовый»).
+    function findFilteredHint(st, hintElo, allowedTypeIds) {
+      if (!allowedTypeIds || allowedTypeIds.length === 0) {
+        return { move: null, classification: null, reason: 'Не выбран ни один тип хода в фильтре.' };
+      }
+
+      const legal = getLegalMoves(st, st.turn);
+      if (legal.length === 0) {
+        return { move: null, classification: null, reason: 'Нет доступных ходов.' };
+      }
+
+      // Приоритет типов ходов сверху вниз: Бриллиантовый (!!) всегда на первом месте
+      const priorityOrder = MOVE_CLASSIFICATIONS.map(c => c.id);
+      const allowedByPriority = priorityOrder.filter(id => allowedTypeIds.includes(id));
+
+      // Ранжируем все легальные ходы по объективной силе позиции (глубина 2 для точного поиска тактики и жертв)
+      const perspective = st.turn;
+      const evaluatedMoves = legal.map(move => {
+        const nextState = applyMoveToState(st, move);
+        const evalScore = minimax(nextState, 1, -Infinity, Infinity, false, perspective);
+        const classification = classifyPlayerMove(st, move, nextState);
+        return {
+          move,
+          nextState,
+          evalScore,
+          classification,
+        };
+      });
+
+      // Сортируем кандидатов по силе хода (лучшие ходы первыми)
+      evaluatedMoves.sort((a, b) => b.evalScore - a.evalScore);
+
+      // Сначала ищем ход по строгим разрешённым типам в порядке приоритета (brilliant -> great -> best -> ...)
+      for (const typeId of allowedByPriority) {
+        const matchingCandidates = evaluatedMoves.filter(item => item.classification.id === typeId);
+        if (matchingCandidates.length > 0) {
+          // Если «Бриллиантовый» доступен и разрешён — всегда берём сильнейший бриллиантовый ход
+          if (typeId === 'brilliant') {
+            return {
+              move: matchingCandidates[0].move,
+              classification: matchingCandidates[0].classification,
+              reason: null,
+            };
+          }
+
+          // Для остальных разрешённых типов учитываем реалистичность ELO подсказок:
+          // высокое ELO выбирает сильнейший кандидат внутри этого типа, низкое ELO может взять более слабый кандидат того же типа
+          const elo = Math.max(100, Math.min(3800, Number(hintElo) || 1500));
+          const ratio = Math.max(0, Math.min(1, (elo - 100) / 3700));
+          const pickIdx = Math.min(
+            matchingCandidates.length - 1,
+            Math.floor((1 - ratio) * matchingCandidates.length)
+          );
+          const chosen = matchingCandidates[pickIdx] || matchingCandidates[0];
+          return {
+            move: chosen.move,
+            classification: chosen.classification,
+            reason: null,
+          };
+        }
+      }
+
+      return {
+        move: null,
+        classification: null,
+        reason: 'Подходящий ход по выбранным фильтрам в этой позиции не найден.',
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И LOCALSTORAGE
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      PROFILE: 'chesslab_profile_v1',
+      RATING: 'chesslab_rating_v1',
+      MATCHES: 'chesslab_matches_v1',
+      HINT_SETTINGS: 'chesslab_hints_v1',
+    };
+
+    const DEFAULT_PROFILE = {
+      nick: 'Alexey_Volkov',
+      elo: 1450,
+      isGm: false,
+      avatar: 'https://placehold.co/160x160/1e293b/38bdf8?text=AV',
+      wins: 12,
+      losses: 7,
+      draws: 3,
+    };
+
+    const DEFAULT_RATING = [
+      {
+        id: 'p1',
+        name: 'Magnus Carlsen',
+        elo: 2840,
+        isGm: true,
+        avatar: 'https://placehold.co/120x120/1e293b/facc15?text=MC',
+      },
+      {
+        id: 'p2',
+        name: 'Hikaru Nakamura',
+        elo: 2795,
+        isGm: true,
+        avatar: 'https://placehold.co/120x120/172554/93c5fd?text=HN',
+      },
+      {
+        id: 'p3',
+        name: 'Alireza Firouzja',
+        elo: 2755,
+        isGm: true,
+        avatar: 'https://placehold.co/120x120/31102f/f9a8d4?text=AF',
+      },
+      {
+        id: 'p4',
+        name: 'Dmitry_Kovalev',
+        elo: 2150,
+        isGm: false,
+        avatar: 'https://placehold.co/120x120/134e4a/5eead4?text=DK',
+      },
+      {
+        id: 'p5',
+        name: 'Elena Sokolova',
+        elo: 1720,
+        isGm: false,
+        avatar: 'https://placehold.co/120x120/422006/fdba74?text=ES',
+      },
+      {
+        id: 'p6',
+        name: 'Rookie_900',
+        elo: 900,
+        isGm: false,
+        avatar: 'https://placehold.co/120x120/27272a/d4d4d8?text=R9',
+      },
+    ];
+
+    const DEFAULT_MATCHES = [
+      {
+        id: 'm1',
+        date: 'Сегодня',
+        opponentName: 'Dmitry_Kovalev',
+        opponentElo: 2150,
+        modeLabel: 'Рейтинговый матч',
+        result: 'W',
+        eloDelta: '+14',
+        summary: '1 Бриллиантовый, 4 Хороших',
+      },
+      {
+        id: 'm2',
+        date: 'Вчера',
+        opponentName: 'Bot (1800 ELO)',
+        opponentElo: 1800,
+        modeLabel: 'Бот (своё ELO)',
+        result: 'L',
+        eloDelta: '-9',
+        summary: '2 Ошибки, 1 Зевок',
+      },
+    ];
+
+    const DEFAULT_HINT_SETTINGS = {
+      enabled: true,
+      elo: 2000,
+      allowedTypes: MOVE_CLASSIFICATIONS.map(c => c.id),
+    };
+
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return structuredClone(fallback);
+        return { ...structuredClone(fallback), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
+
+    function loadArrayStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return structuredClone(fallback);
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : structuredClone(fallback);
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
+
+    let profile = loadStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE);
+    let ratingList = loadArrayStorage(STORAGE_KEYS.RATING, DEFAULT_RATING);
+    let matchHistory = loadArrayStorage(STORAGE_KEYS.MATCHES, DEFAULT_MATCHES);
+    let hintSettings = loadStorage(STORAGE_KEYS.HINT_SETTINGS, DEFAULT_HINT_SETTINGS);
+    let editingRatingPlayerId = null;
+
+    function saveAllStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+        localStorage.setItem(STORAGE_KEYS.RATING, JSON.stringify(ratingList));
+        localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(matchHistory));
+        localStorage.setItem(STORAGE_KEYS.HINT_SETTINGS, JSON.stringify(hintSettings));
+      } catch (e) {
+        console.warn('Ошибка сохранения в localStorage:', e);
+      }
+    }
+
+    // Состояние текущей партии
+    let gameState = createInitialGameState();
+    let gameMode = 'bot'; // 'bot' | 'ranked' | 'self'
+    let playerColor = 'w'; // цвет пользователя в режимах 'bot' и 'ranked'
+    let botElo = 1500;
+    let selectedRankedId = ratingList[0]?.id || null;
+    let currentOpponentInfo = {
+      name: 'Bot (1500 ELO)',
+      elo: 1500,
+      isGm: false,
+      avatar: 'https://placehold.co/120x120/252932/a7f3d0?text=BOT',
+      modeLabel: 'Бот (своё ELO)',
+    };
+
+    let boardFlipped = false;
+    let selectedSquare = null; // { r, c }
+    let pendingPromotionMove = null;
+    let botTimerId = null;
+    let isBotThinking = false;
+    let isMatchFinished = false;
+
+    // Значок последнего хода игрока (показывается только после хода игрока и пропадает после хода бота)
+    let activePlayerMoveBadge = null; // { r, c, classification }
+
+    // Стрелки анализа, нарисованные правой кнопкой мыши (ПКМ)
+    let userArrows = []; // [{ from: {r, c}, to: {r, c}, alt: boolean }]
+    let rightDragStart = null; // { r, c, alt: boolean }
+    let rightDragCurrent = null; // { r, c }
+
+    // Перетаскивание фигуры левой кнопкой мыши (Drag & Drop)
+    let pieceDrag = null; // { from: {r, c}, piece, startX, startY, moved: boolean }
+
+    // Drag & Drop в списке рейтинга
+    let draggedRatingId = null;
+
+    /**
+     * =========================================================================
+     * 5. УВЕДОМЛЕНИЯ (TOASTS)
+     * =========================================================================
+     */
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-[#252932] border-sky-500/40 text-sky-100',
+        success: 'bg-[#1c2b22] border-emerald-500/40 text-emerald-100',
+        warn: 'bg-[#2e2618] border-amber-500/40 text-amber-100',
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-all duration-200 ${colors[tone] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * 6. ОТРИСОВКА ДОСКИ, ФИГУР, ЗНАЧКА ХОДА И СТРЕЛОК
+     * =========================================================================
+     */
+    function displayToBoardCoords(dr, dc) {
+      if (!boardFlipped) return { r: dr, c: dc };
+      return { r: 7 - dr, c: 7 - dc };
+    }
+
+    function boardToDisplayCoords(r, c) {
+      if (!boardFlipped) return { dr: r, dc: c };
+      return { dr: 7 - r, dc: 7 - c };
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('chessboard');
+      boardEl.innerHTML = '';
+
+      const lastMove = gameState.history[gameState.history.length - 1] || null;
+      const legalMovesForSelected = selectedSquare
+        ? getLegalMoves(gameState, gameState.turn).filter(
+            m => m.from.r === selectedSquare.r && m.from.c === selectedSquare.c
+          )
+        : [];
+
+      const kingInCheckPos = isKingInCheck(gameState.board, gameState.turn)
+        ? findKing(gameState.board, gameState.turn)
+        : null;
+
+      for (let dr = 0; dr < 8; dr++) {
+        for (let dc = 0; dc < 8; dc++) {
+          const { r, c } = displayToBoardCoords(dr, dc);
+          const isLight = (r + c) % 2 === 0;
+          const sqEl = document.createElement('div');
+          sqEl.className = `relative flex items-center justify-center ${isLight ? 'square-light' : 'square-dark'}`;
+          sqEl.dataset.r = r;
+          sqEl.dataset.c = c;
+
+          // Подсветка последнего хода (как на 1-й картинке)
+          if (lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c))) {
+            sqEl.style.backgroundColor = isLight ? '#f5f682' : '#b9ca43';
+          }
+
+          // Подсветка выбранной клетки
+          if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+            sqEl.style.boxShadow = 'inset 0 0 0 3px rgba(255, 255, 255, 0.75)';
+          }
+
+          // Подсветка короля под шахом
+          if (kingInCheckPos && kingInCheckPos.r === r && kingInCheckPos.c === c) {
+            sqEl.style.backgroundColor = '#ef4444';
+          }
+
+          // Координаты на краях доски
+          if (dc === 0) {
+            const rankLabel = document.createElement('span');
+            rankLabel.className = 'coord-label coord-rank';
+            rankLabel.textContent = String(8 - r);
+            sqEl.appendChild(rankLabel);
+          }
+          if (dr === 7) {
+            const fileLabel = document.createElement('span');
+            fileLabel.className = 'coord-label coord-file';
+            fileLabel.textContent = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'][c];
+            sqEl.appendChild(fileLabel);
+          }
+
+          // Точки возможных ходов для выбранной фигуры
+          const targetMove = legalMovesForSelected.find(m => m.to.r === r && m.to.c === c);
+          if (targetMove) {
+            const dot = document.createElement('div');
+            if (targetMove.captured || targetMove.enPassantCapture) {
+              dot.className = 'w-[82%] h-[82%] rounded-full border-[5px] border-black/25 pointer-events-none z-10';
+            } else {
+              dot.className = 'w-[30%] h-[30%] rounded-full bg-black/25 pointer-events-none z-10';
+            }
+            sqEl.appendChild(dot);
+          }
+
+          // Фигура на клетке
+          const piece = gameState.board[r][c];
+          if (piece) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'w-full h-full flex items-center justify-center relative';
+            wrapper.innerHTML = getPieceSVG(piece.color, piece.type);
+
+            // Если сейчас фигура перетаскивается, скрываем её на исходной клетке
+            if (pieceDrag && pieceDrag.moved && pieceDrag.from.r === r && pieceDrag.from.c === c) {
+              wrapper.style.opacity = '0.2';
+            }
+
+            sqEl.appendChild(wrapper);
+          }
+
+          // Значок классификации хода игрока (показывается только после хода игрока до ответа бота)
+          if (activePlayerMoveBadge && activePlayerMoveBadge.r === r && activePlayerMoveBadge.c === c) {
+            const cls = activePlayerMoveBadge.classification;
+            const badge = document.createElement('div');
+            badge.className = 'move-badge';
+            badge.style.backgroundColor = cls.badgeBg;
+            badge.title = `${cls.ruLabel} (${cls.label})`;
+            badge.textContent = cls.symbol;
+            sqEl.appendChild(badge);
+          }
+
+          // Обработчики мыши/указателя на клетке
+          sqEl.addEventListener('pointerdown', e => handleSquarePointerDown(e, r, c));
+          sqEl.addEventListener('pointerenter', () => handleSquarePointerEnter(r, c));
+
+          boardEl.appendChild(sqEl);
+        }
+      }
+
+      renderArrows();
+    }
+
+    // Вычисляет координаты центра клетки в SVG системе 800x800
+    function squareCenterSvg(r, c) {
+      const { dr, dc } = boardToDisplayCoords(r, c);
+      return {
+        x: dc * 100 + 50,
+        y: dr * 100 + 50,
+      };
+    }
+
+    // Строит L-образную или прямую стрелку как на 1-й картинке
+    function buildArrowPath(from, to) {
+      const p1 = squareCenterSvg(from.r, from.c);
+      const p2 = squareCenterSvg(to.r, to.c);
+      const dx = Math.abs(from.c - to.c);
+      const dy = Math.abs(from.r - to.r);
+
+      // Если ход коня (Г-образный) или обычный ход
+      if ((dx === 1 && dy === 2) || (dx === 2 && dy === 1)) {
+        // Сначала вдоль длинной оси, затем поворот под 90° к цели
+        const mid = dx > dy ? { x: p2.x, y: p1.y } : { x: p1.x, y: p2.y };
+        return `M ${p1.x} ${p1.y} L ${mid.x} ${mid.y} L ${p2.x} ${p2.y}`;
+      }
+
+      return `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+    }
+
+    function renderArrows() {
+      const hintGroup = document.getElementById('hintArrowsGroup');
+      const userGroup = document.getElementById('userArrowsGroup');
+      const previewGroup = document.getElementById('previewArrowGroup');
+
+      hintGroup.innerHTML = '';
+      userGroup.innerHTML = '';
+      previewGroup.innerHTML = '';
+
+      // 1. Стрелка подсказки (если включена и не идёт ход бота в режиме против бота/рейтинга)
+      const canShowHintNow =
+        hintSettings.enabled &&
+        !isMatchFinished &&
+        !isBotThinking &&
+        (gameMode === 'self' || gameState.turn === playerColor);
+
+      const hintStatusEl = document.getElementById('hintStatusText');
+
+      if (!hintSettings.enabled) {
+        hintStatusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-gray-500"></span><span class="text-gray-400">Подсказки выключены</span>`;
+      } else if (!canShowHintNow) {
+        hintStatusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-gray-300">Ожидание хода соперника...</span>`;
+      } else {
+        const res = findFilteredHint(gameState, hintSettings.elo, hintSettings.allowedTypes);
+        if (res.move) {
+          const d = buildArrowPath(res.move.from, res.move.to);
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', '#82b838');
+          path.setAttribute('stroke-width', '22');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('stroke-linejoin', 'round');
+          path.setAttribute('opacity', '0.88');
+          path.setAttribute('marker-end', 'url(#hintArrowHead)');
+          hintGroup.appendChild(path);
+
+          const fromAlg = coordsToAlgebraic(res.move.from.r, res.move.from.c);
+          const toAlg = coordsToAlgebraic(res.move.to.r, res.move.to.c);
+          hintStatusEl.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${res.classification.color}"></span>
+            <span>Подсказка (${hintSettings.elo} ELO): <strong class="text-white font-mono">${fromAlg}→${toAlg}</strong> • <span style="color:${res.classification.textColor}" class="font-bold">${res.classification.ruLabel} (${res.classification.symbol})</span></span>
+          `;
+        } else {
+          hintStatusEl.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+            <span class="text-rose-200">${res.reason || 'Подходящий ход не найден'}</span>
+          `;
+        }
+      }
+
+      // 2. Стрелки анализа ПКМ
+      for (const arr of userArrows) {
+        if (arr.from.r === arr.to.r && arr.from.c === arr.to.c) continue;
+        const d = buildArrowPath(arr.from, arr.to);
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', arr.alt ? '#38bdf8' : '#f59e0b');
+        path.setAttribute('stroke-width', '16');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('opacity', '0.82');
+        path.setAttribute('marker-end', arr.alt ? 'url(#userArrowAltHead)' : 'url(#userArrowHead)');
+        userGroup.appendChild(path);
+      }
+
+      // 3. Предпросмотр стрелки во время зажатия ПКМ
+      if (rightDragStart && rightDragCurrent && (rightDragStart.r !== rightDragCurrent.r || rightDragStart.c !== rightDragCurrent.c)) {
+        const d = buildArrowPath(rightDragStart, rightDragCurrent);
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', rightDragStart.alt ? '#38bdf8' : '#f59e0b');
+        path.setAttribute('stroke-width', '16');
+        path.setAttribute('stroke-dasharray', '14 10');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('opacity', '0.85');
+        path.setAttribute('marker-end', rightDragStart.alt ? 'url(#userArrowAltHead)' : 'url(#userArrowHead)');
+        previewGroup.appendChild(path);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. ВЗАИМОДЕЙСТВИЕ С ДОСКОЙ: ЛКМ (КЛИК / DRAG & DROP) И ПКМ (СТРЕЛКИ)
+     * =========================================================================
+     */
+    function canControlSquare(r, c) {
+      if (isMatchFinished || isBotThinking) return false;
+      const piece = gameState.board[r][c];
+      if (!piece) return false;
+      if (piece.color !== gameState.turn) return false;
+      if (gameMode === 'self') return true;
+      return piece.color === playerColor;
+    }
+
+    function handleSquarePointerDown(e, r, c) {
+      // Правая кнопка мыши (button === 2) — рисование стрелок для анализа
+      if (e.button === 2) {
+        e.preventDefault();
+        rightDragStart = { r, c, alt: e.shiftKey };
+        rightDragCurrent = { r, c };
+        renderArrows();
+        return;
+      }
+
+      // Левая кнопка мыши (button === 0) — при нажатии убираем нарисованные стрелки анализа
+      if (e.button === 0) {
+        if (userArrows.length > 0) {
+          userArrows = [];
+          renderArrows();
+        }
+      }
+
+      if (isMatchFinished || isBotThinking) return;
+
+      // Если уже выбрана фигура и кликнули по допустимому ходу
+      if (selectedSquare) {
+        const legal = getLegalMoves(gameState, gameState.turn);
+        const matchingMoves = legal.filter(
+          m => m.from.r === selectedSquare.r && m.from.c === selectedSquare.c && m.to.r === r && m.to.c === c
+        );
+        if (matchingMoves.length > 0) {
+          executeMoveSelection(matchingMoves);
+          selectedSquare = null;
+          renderBoard();
+          return;
+        }
+      }
+
+      // Выбор фигуры и начало перетаскивания
+      if (canControlSquare(r, c)) {
+        selectedSquare = { r, c };
+        const piece = gameState.board[r][c];
+        pieceDrag = {
+          from: { r, c },
+          piece,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+        };
+        renderBoard();
+      } else {
+        selectedSquare = null;
+        renderBoard();
+      }
+    }
+
+    function handleSquarePointerEnter(r, c) {
+      if (rightDragStart) {
+        rightDragCurrent = { r, c };
+        renderArrows();
+      }
+    }
+
+    window.addEventListener('pointermove', e => {
+      if (!pieceDrag) return;
+      const dx = e.clientX - pieceDrag.startX;
+      const dy = e.clientY - pieceDrag.startY;
+      if (!pieceDrag.moved && Math.hypot(dx, dy) > 6) {
+        pieceDrag.moved = true;
+        renderBoard();
+      }
+      if (pieceDrag.moved) {
+        const floating = document.getElementById('floatingPiece');
+        floating.classList.remove('hidden');
+        floating.style.left = `${e.clientX}px`;
+        floating.style.top = `${e.clientY}px`;
+        floating.innerHTML = `<div class="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">${getPieceSVG(pieceDrag.piece.color, pieceDrag.piece.type)}</div>`;
+      }
+    });
+
+    window.addEventListener('pointerup', e => {
+      // Завершение рисования стрелки ПКМ
+      if (e.button === 2 && rightDragStart) {
+        const target = getBoardCellFromPoint(e.clientX, e.clientY) || rightDragCurrent;
+        if (target && (target.r !== rightDragStart.r || target.c !== rightDragStart.c)) {
+          // Если такая же стрелка уже есть — удаляем её, иначе добавляем
+          const existingIdx = userArrows.findIndex(
+            a =>
+              a.from.r === rightDragStart.r &&
+              a.from.c === rightDragStart.c &&
+              a.to.r === target.r &&
+              a.to.c === target.c
+          );
+          if (existingIdx >= 0) {
+            userArrows.splice(existingIdx, 1);
+          } else {
+            userArrows.push({
+              from: { r: rightDragStart.r, c: rightDragStart.c },
+              to: { r: target.r, c: target.c },
+              alt: rightDragStart.alt,
+            });
+          }
+        }
+        rightDragStart = null;
+        rightDragCurrent = null;
+        renderArrows();
+        return;
+      }
+
+      // Завершение перетаскивания фигуры ЛКМ
+      if (pieceDrag) {
+        const floating = document.getElementById('floatingPiece');
+        floating.classList.add('hidden');
+        floating.innerHTML = '';
+
+        if (pieceDrag.moved) {
+          const dropCell = getBoardCellFromPoint(e.clientX, e.clientY);
+          if (dropCell) {
+            const legal = getLegalMoves(gameState, gameState.turn);
+            const matchingMoves = legal.filter(
+              m =>
+                m.from.r === pieceDrag.from.r &&
+                m.from.c === pieceDrag.from.c &&
+                m.to.r === dropCell.r &&
+                m.to.c === dropCell.c
+            );
+            if (matchingMoves.length > 0) {
+              executeMoveSelection(matchingMoves);
+              selectedSquare = null;
+            }
+          }
+          pieceDrag = null;
+          renderBoard();
+        } else {
+          pieceDrag = null;
+        }
+      }
+    });
+
+    function getBoardCellFromPoint(clientX, clientY) {
+      const boardEl = document.getElementById('chessboard');
+      const rect = boardEl.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+        return null;
+      }
+      const dc = Math.min(7, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 8)));
+      const dr = Math.min(7, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * 8)));
+      return displayToBoardCoords(dr, dc);
+    }
+
+    function executeMoveSelection(matchingMoves) {
+      if (matchingMoves.length > 1 && matchingMoves[0].promotion) {
+        pendingPromotionMove = matchingMoves;
+        openPromotionModal(matchingMoves[0].piece.color);
+        return;
+      }
+      commitMove(matchingMoves[0]);
+    }
+
+    function openPromotionModal(color) {
+      const modal = document.getElementById('promotionModal');
+      const choices = document.getElementById('promotionChoices');
+      choices.innerHTML = '';
+      const labels = { q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь' };
+
+      for (const type of ['q', 'r', 'b', 'n']) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex flex-col items-center gap-1 p-2 rounded-xl bg-[#252932] hover:bg-[#323846] border border-[#3d4456] transition';
+        btn.innerHTML = `<div class="w-10 h-10 flex items-center justify-center">${getPieceSVG(color, type)}</div><span class="text-[11px] font-semibold text-gray-200">${labels[type]}</span>`;
+        btn.addEventListener('click', () => {
+          const chosen = pendingPromotionMove.find(m => m.promotion === type) || pendingPromotionMove[0];
+          pendingPromotionMove = null;
+          modal.classList.add('hidden');
+          commitMove(chosen);
+        });
+        choices.appendChild(btn);
+      }
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 8. ВЫПОЛНЕНИЕ ХОДА, ЗНАЧОК ИГРОКА ДО ОТВЕТА БОТА И ЛОГИКА БОТА (2–5С)
+     * =========================================================================
+     */
+    function commitMove(move, isBotMove = false) {
+      if (isMatchFinished) return;
+
+      const beforeSt = cloneState(gameState);
+      const nextSt = applyMoveToState(beforeSt, move);
+      const classification = classifyPlayerMove(beforeSt, move, nextSt);
+
+      // Записываем классификацию в последний элемент истории
+      nextSt.history[nextSt.history.length - 1].classification = classification.id;
+      gameState = nextSt;
+
+      if (!isBotMove) {
+        // Игрок сделал ход: показываем значок на клетке прихода его хода.
+        // Он останется видимым до тех пор, пока бот не сделает свой ход (или в режиме 'self' до следующего хода).
+        activePlayerMoveBadge = {
+          r: move.to.r,
+          c: move.to.c,
+          classification,
+        };
+      } else {
+        // Бот сделал ход: убираем значок предыдущего хода игрока, чтобы он не висел на ходе бота
+        activePlayerMoveBadge = null;
+      }
+
+      updateMoveCounterUI();
+      updateMoveHistoryUI();
+      updateTurnBadgeUI();
+      renderBoard();
+
+      if (checkAndHandleGameOver()) return;
+
+      // Если сейчас ход бота (в режимах 'bot' или 'ranked')
+      if (!isBotMove && gameMode !== 'self' && gameState.turn !== playerColor) {
+        scheduleBotTurn();
+      }
+    }
+
+    function scheduleBotTurn() {
+      if (botTimerId) clearTimeout(botTimerId);
+      isBotThinking = true;
+
+      // Время раздумья бота строго от 2 до 5 секунд (2000–5000 мс)
+      const thinkMs = 2000 + Math.floor(Math.random() * 3001);
+      const secondsLabel = (thinkMs / 1000).toFixed(1);
+
+      const indicator = document.getElementById('botThinkingIndicator');
+      const thinkText = document.getElementById('botThinkingText');
+      indicator.classList.remove('hidden');
+      indicator.classList.add('flex');
+      thinkText.textContent = `Бот думает (~${secondsLabel}с)...`;
+
+      renderArrows();
+
+      botTimerId = setTimeout(() => {
+        botTimerId = null;
+        isBotThinking = false;
+        indicator.classList.add('hidden');
+        indicator.classList.remove('flex');
+
+        if (isMatchFinished) return;
+        const botMove = chooseBotMove(gameState, currentOpponentInfo.elo);
+        if (botMove) {
+          commitMove(botMove, true);
+        } else {
+          checkAndHandleGameOver();
+        }
+      }, thinkMs);
+    }
+
+    function checkAndHandleGameOver() {
+      const legal = getLegalMoves(gameState, gameState.turn);
+      const inCheck = isKingInCheck(gameState.board, gameState.turn);
+
+      if (legal.length === 0) {
+        isMatchFinished = true;
+        activePlayerMoveBadge = null;
+        renderBoard();
+
+        if (inCheck) {
+          const winnerColor = gameState.turn === 'w' ? 'b' : 'w';
+          const winnerName = winnerColor === 'w' ? 'Белые' : 'Чёрные';
+          finishMatchWithResult(winnerColor, `Мат! Победили ${winnerName}.`);
+        } else {
+          finishMatchWithResult('draw', 'Пат! Ничья.');
+        }
+        return true;
+      }
+
+      if (gameState.halfmoveClock >= 100) {
+        isMatchFinished = true;
+        finishMatchWithResult('draw', 'Ничья по правилу 50 ходов.');
+        return true;
+      }
+
+      return false;
+    }
+
+    function finishMatchWithResult(winnerColor, reasonText) {
+      const modal = document.getElementById('gameOverModal');
+      const iconEl = document.getElementById('gameOverIcon');
+      const titleEl = document.getElementById('gameOverTitle');
+      const reasonEl = document.getElementById('gameOverReason');
+      const eloChangeEl = document.getElementById('gameOverEloChange');
+
+      let outcome = 'draw'; // 'W' | 'L' | 'D'
+      if (gameMode === 'self') {
+        outcome = 'D';
+        iconEl.textContent = '♟';
+        titleEl.textContent = 'Партия завершена';
+      } else if (winnerColor === 'draw') {
+        outcome = 'D';
+        iconEl.textContent = '🤝';
+        titleEl.textContent = 'Ничья';
+      } else if (winnerColor === playerColor) {
+        outcome = 'W';
+        iconEl.textContent = '🏆';
+        titleEl.textContent = 'Победа!';
+      } else {
+        outcome = 'L';
+        iconEl.textContent = '💥';
+        titleEl.textContent = 'Поражение';
+      }
+
+      reasonEl.textContent = reasonText;
+
+      let eloDeltaStr = '0';
+      if (gameMode !== 'self') {
+        const scoreActual = outcome === 'W' ? 1 : outcome === 'D' ? 0.5 : 0;
+        const expected = 1 / (1 + Math.pow(10, (currentOpponentInfo.elo - profile.elo) / 400));
+        const kFactor = 24;
+        const delta = Math.round(kFactor * (scoreActual - expected));
+        profile.elo = Math.max(100, Math.min(3800, profile.elo + delta));
+        if (outcome === 'W') profile.wins += 1;
+        else if (outcome === 'L') profile.losses += 1;
+        else profile.draws += 1;
+
+        eloDeltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
+        eloChangeEl.textContent = `Изменение ELO: ${eloDeltaStr} (Теперь ${profile.elo})`;
+
+        // Записываем матч в историю профиля
+        const myCounts = getMoveCountsForCurrentMatch();
+        const topSummary = MOVE_CLASSIFICATIONS
+          .filter(c => (myCounts[c.id] || 0) > 0)
+          .slice(0, 3)
+          .map(c => `${myCounts[c.id]} ${c.ruLabel}`)
+          .join(', ') || 'Без особых отметок';
+
+        matchHistory.unshift({
+          id: `m_${Date.now()}`,
+          date: new Date().toLocaleDateString('ru-RU'),
+          opponentName: currentOpponentInfo.name,
+          opponentElo: currentOpponentInfo.elo,
+          modeLabel: currentOpponentInfo.modeLabel,
+          result: outcome,
+          eloDelta: eloDeltaStr,
+          summary: topSummary,
+        });
+        if (matchHistory.length > 40) matchHistory.pop();
+
+        saveAllStorage();
+        renderProfileUI();
+      } else {
+        eloChangeEl.textContent = 'Режим «Сам с собой» — ELO не изменяется';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 9. СЧЁТЧИК ХОДОВ СПРАВА И ИСТОРИЯ ХОДОВ
+     * =========================================================================
+     */
+    function getMoveCountsForCurrentMatch() {
+      const counts = {};
+      for (const c of MOVE_CLASSIFICATIONS) counts[c.id] = 0;
+
+      for (const h of gameState.history) {
+        // В режимах против бота/рейтинга считаем ходы игрока; в режиме 'self' — все ходы
+        if (gameMode === 'self' || h.color === playerColor) {
+          if (h.classification && counts[h.classification] !== undefined) {
+            counts[h.classification] += 1;
+          }
+        }
+      }
+      return counts;
+    }
+
+    function updateMoveCounterUI() {
+      const listEl = document.getElementById('moveCounterList');
+      const labelEl = document.getElementById('counterSideLabel');
+      labelEl.textContent = gameMode === 'self' ? 'Обе стороны' : 'Твои ходы';
+
+      const counts = getMoveCountsForCurrentMatch();
+      listEl.innerHTML = '';
+
+      for (const cls of MOVE_CLASSIFICATIONS) {
+        const count = counts[cls.id] || 0;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#16181d] border border-[#292e3b]';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0" style="background:${cls.badgeBg}">
+              ${cls.symbol}
+            </span>
+            <span class="text-xs font-semibold truncate" style="color:${cls.textColor}">${cls.ruLabel}</span>
+          </div>
+          <span class="font-mono text-sm font-extrabold px-2 py-0.5 rounded-md ${count > 0 ? 'bg-white/10 text-white' : 'text-gray-500'}">
+            ${count}
+          </span>
+        `;
+        listEl.appendChild(row);
+      }
+    }
+
+    function updateMoveHistoryUI() {
+      const box = document.getElementById('moveHistoryBox');
+      const plyEl = document.getElementById('movePlyCount');
+      plyEl.textContent = `${gameState.history.length} полуходов`;
+
+      if (gameState.history.length === 0) {
+        box.innerHTML = '<div class="text-gray-500 text-center py-4">Ходов пока нет</div>';
+        return;
+      }
+
+      box.innerHTML = '';
+      for (let i = 0; i < gameState.history.length; i += 2) {
+        const moveNum = Math.floor(i / 2) + 1;
+        const wMove = gameState.history[i];
+        const bMove = gameState.history[i + 1];
+
+        const wCls = wMove?.classification ? CLASS_MAP[wMove.classification] : null;
+        const bCls = bMove?.classification ? CLASS_MAP[bMove.classification] : null;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between px-2 py-1 rounded hover:bg-white/5';
+        row.innerHTML = `
+          <span class="text-gray-500 w-7">${moveNum}.</span>
+          <span class="flex-1 text-white font-semibold">${wMove.san} ${wCls ? `<span style="color:${wCls.textColor}">${wCls.symbol}</span>` : ''}</span>
+          <span class="flex-1 text-gray-300 font-semibold">${bMove ? `${bMove.san} ${bCls ? `<span style="color:${bCls.textColor}">${bCls.symbol}</span>` : ''}` : ''}</span>
+        `;
+        box.appendChild(row);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateTurnBadgeUI() {
+      const badge = document.getElementById('turnIndicatorBadge');
+      if (isMatchFinished) {
+        badge.textContent = 'Партия окончена';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        return;
+      }
+      if (gameState.turn === 'w') {
+        badge.textContent = 'Ход белых';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-gray-900';
+      } else {
+        badge.textContent = 'Ход чёрных';
+        badge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#111317] text-white border border-gray-500';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 10. ОКНО ПОДСКАЗОК, ВЫБОР ELO И ФИЛЬТР ТИПОВ ХОДОВ
+     * =========================================================================
+     */
+    function initHintWindowUI() {
+      const toggleEl = document.getElementById('hintsEnabledToggle');
+      const eloInput = document.getElementById('hintEloInput');
+      const eloSlider = document.getElementById('hintEloSlider');
+      const eloDesc = document.getElementById('hintEloDescription');
+      const typesContainer = document.getElementById('hintMoveTypesContainer');
+
+      toggleEl.checked = hintSettings.enabled;
+      eloInput.value = hintSettings.elo;
+      eloSlider.value = hintSettings.elo;
+      updateHintEloDesc();
+
+      toggleEl.addEventListener('change', () => {
+        hintSettings.enabled = toggleEl.checked;
+        saveAllStorage();
+        renderArrows();
+      });
+
+      function syncHintElo(val) {
+        const clamped = Math.max(100, Math.min(3800, Number(val) || 1200));
+        hintSettings.elo = clamped;
+        eloInput.value = clamped;
+        eloSlider.value = clamped;
+        updateHintEloDesc();
+        saveAllStorage();
+        renderArrows();
+      }
+
+      function updateHintEloDesc() {
+        const e = hintSettings.elo;
+        if (e < 800) eloDesc.textContent = `Уровень ~${e} ELO: подсказки мыслят как новичок, возможны слабые или рискованные ходы.`;
+        else if (e < 1600) eloDesc.textContent = `Уровень ~${e} ELO: любительский уровень, базовые взятия и развитие фигур.`;
+        else if (e < 2400) eloDesc.textContent = `Уровень ~${e} ELO: сильный игрок, ищет тактику и хорошие ходы.`;
+        else eloDesc.textContent = `Уровень ~${e} ELO: гроссмейстерский уровень, расчёт глубоких и точных ходов.`;
+      }
+
+      eloInput.addEventListener('change', () => syncHintElo(eloInput.value));
+      eloSlider.addEventListener('input', () => syncHintElo(eloSlider.value));
+
+      typesContainer.innerHTML = '';
+      for (const cls of MOVE_CLASSIFICATIONS) {
+        const checked = hintSettings.allowedTypes.includes(cls.id);
+        const label = document.createElement('label');
+        label.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#14171d] hover:bg-[#1d212a] border border-[#292e3b] cursor-pointer transition';
+        label.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="checkbox" data-move-type="${cls.id}" ${checked ? 'checked' : ''} class="hint-type-cb w-4 h-4 accent-teal-400 rounded cursor-pointer" />
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold text-white" style="background:${cls.badgeBg}">${cls.symbol}</span>
+            <span class="text-xs font-semibold" style="color:${cls.textColor}">${cls.ruLabel}</span>
+            <span class="text-[10px] text-gray-500 hidden sm:inline">(${cls.label})</span>
+          </div>
+        `;
+        const cb = label.querySelector('input');
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            if (!hintSettings.allowedTypes.includes(cls.id)) hintSettings.allowedTypes.push(cls.id);
+          } else {
+            hintSettings.allowedTypes = hintSettings.allowedTypes.filter(id => id !== cls.id);
+          }
+          saveAllStorage();
+          renderArrows();
+        });
+        typesContainer.appendChild(label);
+      }
+
+      document.getElementById('selectAllMoveTypesBtn').addEventListener('click', () => {
+        hintSettings.allowedTypes = MOVE_CLASSIFICATIONS.map(c => c.id);
+        document.querySelectorAll('.hint-type-cb').forEach(cb => { cb.checked = true; });
+        saveAllStorage();
+        renderArrows();
+      });
+
+      document.getElementById('clearAllMoveTypesBtn').addEventListener('click', () => {
+        hintSettings.allowedTypes = [];
+        document.querySelectorAll('.hint-type-cb').forEach(cb => { cb.checked = false; });
+        saveAllStorage();
+        renderArrows();
+      });
+
+      // Кнопки открытия / закрытия окна подсказок
+      const hintWin = document.getElementById('hintFloatingWindow');
+      document.getElementById('toggleHintWindowBtn').addEventListener('click', () => {
+        hintWin.classList.toggle('hidden');
+      });
+      document.getElementById('closeHintWindowBtn').addEventListener('click', () => {
+        hintWin.classList.add('hidden');
+      });
+
+      // Перетаскивание окна подсказок за верхнюю панель
+      const handle = document.getElementById('hintWindowDragHandle');
+      let winDrag = null;
+      handle.addEventListener('pointerdown', e => {
+        if (e.target.closest('button, label, input')) return;
+        const rect = hintWin.getBoundingClientRect();
+        winDrag = {
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+        };
+        hintWin.style.right = 'auto';
+        hintWin.style.left = `${rect.left}px`;
+        hintWin.style.top = `${rect.top}px`;
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (!winDrag) return;
+        const maxX = Math.max(0, window.innerWidth - hintWin.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - hintWin.offsetHeight);
+        const nx = Math.min(maxX, Math.max(0, e.clientX - winDrag.offsetX));
+        const ny = Math.min(maxY, Math.max(0, e.clientY - winDrag.offsetY));
+        hintWin.style.left = `${nx}px`;
+        hintWin.style.top = `${ny}px`;
+      });
+
+      window.addEventListener('pointerup', () => {
+        winDrag = null;
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 11. РЕЖИМЫ ИГРЫ, РАНДОМНЫЙ ПОДБОР И КАРТОЧКИ ИГРОКОВ
+     * =========================================================================
+     */
+    function initGameModeControls() {
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      modeButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          gameMode = btn.dataset.mode;
+          modeButtons.forEach(b => {
+            const active = b.dataset.mode === gameMode;
+            b.className = active
+              ? 'mode-btn text-left p-2.5 rounded-xl border transition bg-[#252932] border-[#769656] ring-1 ring-[#769656]/50'
+              : 'mode-btn text-left p-2.5 rounded-xl border transition bg-[#191c22] border-[#2d323f] hover:border-gray-500';
+          });
+
+          document.getElementById('modeConfig-bot').classList.toggle('hidden', gameMode !== 'bot');
+          document.getElementById('modeConfig-ranked').classList.toggle('hidden', gameMode !== 'ranked');
+          document.getElementById('modeConfig-self').classList.toggle('hidden', gameMode !== 'self');
+          document.getElementById('colorChoiceBox').classList.toggle('hidden', gameMode === 'self');
+
+          if (gameMode === 'ranked') {
+            populateRankedSelect();
+          }
+        });
+      });
+
+      const botEloInput = document.getElementById('botEloInput');
+      const botEloSlider = document.getElementById('botEloSlider');
+      botEloInput.addEventListener('input', () => {
+        botElo = Math.max(100, Math.min(3800, Number(botEloInput.value) || 1200));
+        botEloSlider.value = botElo;
+      });
+      botEloSlider.addEventListener('input', () => {
+        botElo = Number(botEloSlider.value);
+        botEloInput.value = botElo;
+      });
+
+      document.getElementById('rankedOpponentSelect').addEventListener('change', e => {
+        selectedRankedId = e.target.value;
+        renderSelectedRankedPreview();
+      });
+
+      const wBtn = document.getElementById('chooseWhiteBtn');
+      const bBtn = document.getElementById('chooseBlackBtn');
+      wBtn.addEventListener('click', () => {
+        playerColor = 'w';
+        wBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border bg-[#252932] border-emerald-400 text-white transition';
+        bBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border bg-[#16181d] border-[#2d323f] text-gray-400 hover:text-white transition';
+      });
+      bBtn.addEventListener('click', () => {
+        playerColor = 'b';
+        bBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border bg-[#252932] border-emerald-400 text-white transition';
+        wBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold border bg-[#16181d] border-[#2d323f] text-gray-400 hover:text-white transition';
+      });
+
+      document.getElementById('startMatchBtn').addEventListener('click', () => {
+        startMatchFromCurrentConfig();
+      });
+
+      document.getElementById('randomMatchmakingBtn').addEventListener('click', () => {
+        startRandomMatchmaking();
+      });
+
+      document.getElementById('flipBoardBtn').addEventListener('click', () => {
+        boardFlipped = !boardFlipped;
+        renderBoard();
+      });
+
+      document.getElementById('clearArrowsBtn').addEventListener('click', () => {
+        userArrows = [];
+        renderArrows();
+      });
+
+      document.getElementById('undoMoveBtn').addEventListener('click', () => {
+        if (isBotThinking) {
+          showToast('Дождись окончания хода бота', 'warn');
+          return;
+        }
+        if (gameState.history.length === 0) return;
+
+        // В режиме против бота/рейтинга откатываем до прошлого хода игрока, если возможно
+        let stepsToUndo = 1;
+        if (gameMode !== 'self' && gameState.history.length >= 2 && gameState.turn === playerColor) {
+          stepsToUndo = 2;
+        }
+        const targetIdx = Math.max(0, gameState.history.length - stepsToUndo);
+        gameState = cloneState(gameState.history[targetIdx].prevStateSnapshot);
+        isMatchFinished = false;
+        activePlayerMoveBadge = null;
+        selectedSquare = null;
+        updateMoveCounterUI();
+        updateMoveHistoryUI();
+        updateTurnBadgeUI();
+        renderBoard();
+      });
+
+      document.getElementById('rematchBtn').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.add('hidden');
+        startMatchFromCurrentConfig();
+      });
+
+      document.getElementById('closeGameOverBtn').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.add('hidden');
+      });
+    }
+
+    function populateRankedSelect() {
+      const sel = document.getElementById('rankedOpponentSelect');
+      sel.innerHTML = '';
+      if (ratingList.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Рейтинг пуст — добавь игрока';
+        sel.appendChild(opt);
+        document.getElementById('selectedRankedPreview').innerHTML = '';
+        return;
+      }
+      if (!ratingList.some(p => p.id === selectedRankedId)) {
+        selectedRankedId = ratingList[0].id;
+      }
+      for (const p of ratingList) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.isGm ? '[ГМ] ' : ''}${p.name} (${p.elo} ELO)`;
+        if (p.id === selectedRankedId) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      renderSelectedRankedPreview();
+    }
+
+    function renderSelectedRankedPreview() {
+      const box = document.getElementById('selectedRankedPreview');
+      const p = ratingList.find(item => item.id === selectedRankedId);
+      if (!p) {
+        box.innerHTML = '<span class="text-gray-500">Игрок не выбран</span>';
+        return;
+      }
+      box.innerHTML = `
+        <img src="${p.avatar}" alt="" class="w-8 h-8 rounded-lg object-cover border border-[#3b4152]" />
+        <div>
+          <div class="font-bold text-white flex items-center gap-1.5">
+            <span>${p.name}</span>
+            ${p.isGm ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ГМ</span>' : ''}
+          </div>
+          <div class="text-[11px] font-mono text-amber-400">${p.elo} ELO</div>
+        </div>
+      `;
+    }
+
+    function startMatchFromCurrentConfig(overrideOpponent = null, overrideMode = null) {
+      if (botTimerId) {
+        clearTimeout(botTimerId);
+        botTimerId = null;
+      }
+      isBotThinking = false;
+      isMatchFinished = false;
+      activePlayerMoveBadge = null;
+      selectedSquare = null;
+      userArrows = [];
+
+      document.getElementById('botThinkingIndicator').classList.add('hidden');
+      document.getElementById('botThinkingIndicator').classList.remove('flex');
+
+      const modeToUse = overrideMode || gameMode;
+
+      if (overrideOpponent) {
+        currentOpponentInfo = overrideOpponent;
+      } else if (modeToUse === 'bot') {
+        const val = Math.max(100, Math.min(3800, Number(document.getElementById('botEloInput').value) || 1500));
+        botElo = val;
+        currentOpponentInfo = {
+          name: `Bot (${val} ELO)`,
+          elo: val,
+          isGm: val >= 2500,
+          avatar: 'https://placehold.co/120x120/252932/a7f3d0?text=BOT',
+          modeLabel: 'Бот (своё ELO)',
+        };
+      } else if (modeToUse === 'ranked') {
+        const p = ratingList.find(item => item.id === selectedRankedId) || ratingList[0];
+        if (p) {
+          currentOpponentInfo = {
+            name: p.name,
+            elo: p.elo,
+            isGm: p.isGm,
+            avatar: p.avatar,
+            modeLabel: 'Рейтинговый матч',
+          };
+        } else {
+          currentOpponentInfo = {
+            name: 'Bot (1500 ELO)',
+            elo: 1500,
+            isGm: false,
+            avatar: 'https://placehold.co/120x120/252932/a7f3d0?text=BOT',
+            modeLabel: 'Бот',
+          };
+        }
+      } else {
+        currentOpponentInfo = {
+          name: 'Второй игрок (Сам с собой)',
+          elo: profile.elo,
+          isGm: profile.isGm,
+          avatar: profile.avatar,
+          modeLabel: 'Сам с собой',
+        };
+      }
+
+      // Автопереворот доски, если игрок играет чёрными
+      boardFlipped = modeToUse !== 'self' && playerColor === 'b';
+
+      gameState = createInitialGameState();
+      syncPlayerBarsUI();
+      updateMoveCounterUI();
+      updateMoveHistoryUI();
+      updateTurnBadgeUI();
+      renderBoard();
+
+      showToast(`Матч начат: ${currentOpponentInfo.name}`, 'success');
+
+      // Если игрок выбрал чёрных в режиме с ботом/рейтингом — ходит белых бот
+      if (modeToUse !== 'self' && gameState.turn !== playerColor) {
+        scheduleBotTurn();
+      }
+    }
+
+    // Рандомный подбор: рандомный бот (100–3800 ELO) или игрок из рейтинга (реже — ~22% шанс)
+    function startRandomMatchmaking() {
+      const box = document.getElementById('matchmakingBox');
+      const title = document.getElementById('matchmakingTitle');
+      const desc = document.getElementById('matchmakingDesc');
+      box.classList.remove('hidden');
+      title.textContent = 'Идёт рандомный подбор...';
+      desc.textContent = 'Шанс попасть на игрока из рейтинга ниже, чем на бота 100–3800 ELO';
+
+      setTimeout(() => {
+        const hasRanked = ratingList.length > 0;
+        const pickRanked = hasRanked && Math.random() < 0.22; // ~22% шанс на игрока из рейтинга
+
+        if (pickRanked) {
+          const opp = ratingList[Math.floor(Math.random() * ratingList.length)];
+          title.textContent = 'Найден рейтинговый игрок!';
+          desc.textContent = `${opp.isGm ? '[ГМ] ' : ''}${opp.name} (${opp.elo} ELO)`;
+          setTimeout(() => {
+            box.classList.add('hidden');
+            startMatchFromCurrentConfig(
+              {
+                name: opp.name,
+                elo: opp.elo,
+                isGm: opp.isGm,
+                avatar: opp.avatar,
+                modeLabel: 'Рандомный подбор (Рейтинг)',
+              },
+              'ranked'
+            );
+          }, 600);
+        } else {
+          const randElo = 100 + Math.floor(Math.random() * 3701); // 100..3800
+          title.textContent = 'Найден бот!';
+          desc.textContent = `Случайный бот с рейтингом ${randElo} ELO`;
+          setTimeout(() => {
+            box.classList.add('hidden');
+            startMatchFromCurrentConfig(
+              {
+                name: `RandomBot (${randElo} ELO)`,
+                elo: randElo,
+                isGm: randElo >= 2500,
+                avatar: 'https://placehold.co/120x120/312e81/c7d2fe?text=RND',
+                modeLabel: 'Рандомный подбор (Бот)',
+              },
+              'bot'
+            );
+          }, 600);
+        }
+      }, 750);
+    }
+
+    function syncPlayerBarsUI() {
+      const topAv = document.getElementById('topPlayerAvatar');
+      const topName = document.getElementById('topPlayerName');
+      const topGm = document.getElementById('topPlayerGm');
+      const topElo = document.getElementById('topPlayerElo');
+      const topRole = document.getElementById('topPlayerRole');
+
+      const botAv = document.getElementById('bottomPlayerAvatar');
+      const botName = document.getElementById('bottomPlayerName');
+      const botGm = document.getElementById('bottomPlayerGm');
+      const botElo = document.getElementById('bottomPlayerElo');
+      const botRole = document.getElementById('bottomPlayerRole');
+
+      if (gameMode === 'self') {
+        topAv.src = profile.avatar;
+        topName.textContent = `${profile.nick} (Чёрные)`;
+        topGm.classList.toggle('hidden', !profile.isGm);
+        topElo.textContent = `${profile.elo} ELO`;
+        topRole.textContent = '• Чёрные';
+
+        botAv.src = profile.avatar;
+        botName.textContent = `${profile.nick} (Белые)`;
+        botGm.classList.toggle('hidden', !profile.isGm);
+        botElo.textContent = `${profile.elo} ELO`;
+        botRole.textContent = '• Белые';
+        return;
+      }
+
+      if (playerColor === 'w') {
+        topAv.src = currentOpponentInfo.avatar;
+        topName.textContent = currentOpponentInfo.name;
+        topGm.classList.toggle('hidden', !currentOpponentInfo.isGm);
+        topElo.textContent = `${currentOpponentInfo.elo} ELO`;
+        topRole.textContent = '• Чёрные';
+
+        botAv.src = profile.avatar;
+        botName.textContent = profile.nick;
+        botGm.classList.toggle('hidden', !profile.isGm);
+        botElo.textContent = `${profile.elo} ELO`;
+        botRole.textContent = '• Белые';
+      } else {
+        topAv.src = currentOpponentInfo.avatar;
+        topName.textContent = currentOpponentInfo.name;
+        topGm.classList.toggle('hidden', !currentOpponentInfo.isGm);
+        topElo.textContent = `${currentOpponentInfo.elo} ELO`;
+        topRole.textContent = '• Белые';
+
+        botAv.src = profile.avatar;
+        botName.textContent = profile.nick;
+        botGm.classList.toggle('hidden', !profile.isGm);
+        botElo.textContent = `${profile.elo} ELO`;
+        botRole.textContent = '• Чёрные';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 12. РАЗДЕЛ «РЕЙТИНГ» С DRAG & DROP И ДОБАВЛЕНИЕМ ИГРОКОВ
+     * =========================================================================
+     */
+    function initRatingSection() {
+      const form = document.getElementById('addRatingPlayerForm');
+      const nameInput = document.getElementById('newPlayerName');
+      const eloInput = document.getElementById('newPlayerElo');
+      const gmCheckbox = document.getElementById('newPlayerGm');
+      const urlInput = document.getElementById('newPlayerAvatarUrl');
+      const fileInput = document.getElementById('newPlayerAvatarFile');
+      const previewImg = document.getElementById('newPlayerAvatarPreview');
+
+      document.querySelectorAll('.preset-av-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          urlInput.value = btn.dataset.presetAvatar;
+          previewImg.src = btn.dataset.presetAvatar;
+        });
+      });
+
+      urlInput.addEventListener('input', () => {
+        if (urlInput.value.trim()) previewImg.src = urlInput.value.trim();
+      });
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          urlInput.value = reader.result;
+          previewImg.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) return;
+        const elo = Math.max(100, Math.min(3800, Number(eloInput.value) || 1500));
+        const isGm = gmCheckbox.checked;
+        const avatar = urlInput.value.trim() || `https://placehold.co/120x120/252932/f3f4f6?text=${encodeURIComponent(name.slice(0, 2).toUpperCase())}`;
+
+        const newPlayer = {
+          id: `p_${Date.now()}`,
+          name,
+          elo,
+          isGm,
+          avatar,
+        };
+
+        ratingList.unshift(newPlayer);
+        selectedRankedId = newPlayer.id;
+        saveAllStorage();
+        renderRatingList();
+        populateRankedSelect();
+
+        nameInput.value = '';
+        gmCheckbox.checked = false;
+        showToast(`Игрок «${name}» добавлен в рейтинг`, 'success');
+      });
+
+      document.getElementById('resetRatingBtn').addEventListener('click', () => {
+        ratingList = structuredClone(DEFAULT_RATING);
+        selectedRankedId = ratingList[0]?.id || null;
+        saveAllStorage();
+        renderRatingList();
+        populateRankedSelect();
+        showToast('Список рейтинга сброшен к стандартному', 'info');
+      });
+
+      renderRatingList();
+      populateRankedSelect();
+    }
+
+    function renderRatingList() {
+      const container = document.getElementById('ratingListContainer');
+      container.innerHTML = '';
+
+      if (ratingList.length === 0) {
+        container.innerHTML = '<div class="text-center py-8 text-xs text-gray-500">В рейтинге пока нет игроков</div>';
+        return;
+      }
+
+      ratingList.forEach((player, index) => {
+        const isEditing = editingRatingPlayerId === player.id;
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-[#16181d] hover:bg-[#1c1f27] border border-[#2b303c] transition space-y-2.5';
+        card.draggable = !isEditing;
+        card.dataset.id = player.id;
+
+        card.addEventListener('dragstart', () => {
+          if (isEditing) return;
+          draggedRatingId = player.id;
+          card.classList.add('opacity-50', 'border-emerald-400');
+        });
+
+        card.addEventListener('dragend', () => {
+          draggedRatingId = null;
+          card.classList.remove('opacity-50', 'border-emerald-400');
+        });
+
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('border-t-2', 'border-t-emerald-400');
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('border-t-2', 'border-t-emerald-400');
+        });
+
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('border-t-2', 'border-t-emerald-400');
+          if (!draggedRatingId || draggedRatingId === player.id) return;
+
+          const fromIdx = ratingList.findIndex(item => item.id === draggedRatingId);
+          const toIdx = ratingList.findIndex(item => item.id === player.id);
+          if (fromIdx < 0 || toIdx < 0) return;
+
+          const [movedItem] = ratingList.splice(fromIdx, 1);
+          ratingList.splice(toIdx, 0, movedItem);
+          saveAllStorage();
+          renderRatingList();
+          populateRankedSelect();
+        });
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-3';
+        topRow.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-gray-500 cursor-grab text-sm px-1" title="Перетащи для изменения порядка">⋮⋮</span>
+            <span class="font-mono text-xs font-bold text-gray-500 w-5">#${index + 1}</span>
+            <img src="${player.avatar}" alt="" class="w-10 h-10 rounded-xl object-cover bg-[#252932] border border-[#3a4050] shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-sm text-white truncate">${player.name}</span>
+                ${player.isGm ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">ГМ</span>' : ''}
+              </div>
+              <span class="text-xs font-mono font-bold text-amber-400">${player.elo} ELO</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="play-vs-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[#769656] hover:bg-[#84a662] text-white transition">
+              Сыграть
+            </button>
+            <button type="button" class="edit-rating-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#252932] hover:bg-[#313746] text-sky-200 border border-[#383e4d] transition" title="Редактировать">
+              ✎
+            </button>
+            <button type="button" class="delete-rating-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#252932] hover:bg-rose-950/60 text-gray-300 hover:text-rose-300 border border-[#383e4d] transition" title="Удалить">
+              ✕
+            </button>
+          </div>
+        `;
+        card.appendChild(topRow);
+
+        topRow.querySelector('.play-vs-btn').addEventListener('click', () => {
+          selectedRankedId = player.id;
+          gameMode = 'ranked';
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            const active = b.dataset.mode === 'ranked';
+            b.className = active
+              ? 'mode-btn text-left p-2.5 rounded-xl border transition bg-[#252932] border-[#769656] ring-1 ring-[#769656]/50'
+              : 'mode-btn text-left p-2.5 rounded-xl border transition bg-[#191c22] border-[#2d323f] hover:border-gray-500';
+          });
+          document.getElementById('modeConfig-bot').classList.add('hidden');
+          document.getElementById('modeConfig-ranked').classList.remove('hidden');
+          document.getElementById('modeConfig-self').classList.add('hidden');
+          document.getElementById('colorChoiceBox').classList.remove('hidden');
+          populateRankedSelect();
+          switchTab('game');
+          startMatchFromCurrentConfig(
+            {
+              name: player.name,
+              elo: player.elo,
+              isGm: player.isGm,
+              avatar: player.avatar,
+              modeLabel: 'Рейтинговый матч',
+            },
+            'ranked'
+          );
+        });
+
+        topRow.querySelector('.edit-rating-btn').addEventListener('click', () => {
+          editingRatingPlayerId = isEditing ? null : player.id;
+          renderRatingList();
+        });
+
+        topRow.querySelector('.delete-rating-btn').addEventListener('click', () => {
+          if (editingRatingPlayerId === player.id) editingRatingPlayerId = null;
+          ratingList = ratingList.filter(item => item.id !== player.id);
+          saveAllStorage();
+          renderRatingList();
+          populateRankedSelect();
+          showToast(`Игрок «${player.name}» удалён из рейтинга`, 'info');
+        });
+
+        if (isEditing) {
+          const editBox = document.createElement('div');
+          editBox.className = 'pt-2.5 border-t border-[#282d3a] grid grid-cols-1 sm:grid-cols-12 gap-2 items-center';
+          editBox.innerHTML = `
+            <input type="text" value="${player.name.replace(/"/g, '&quot;')}" class="edit-name sm:col-span-4 bg-[#111317] border border-[#383e4d] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400" placeholder="Имя / Ник" />
+            <input type="number" min="100" max="3800" value="${player.elo}" class="edit-elo sm:col-span-2 bg-[#111317] border border-[#383e4d] rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-amber-300 focus:outline-none focus:border-emerald-400" />
+            <input type="text" value="${player.avatar.replace(/"/g, '&quot;')}" class="edit-avatar sm:col-span-3 bg-[#111317] border border-[#383e4d] rounded-lg px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-400" placeholder="URL аватарки" />
+            <label class="edit-gm-wrap sm:col-span-1 flex items-center justify-center gap-1 bg-[#111317] border border-[#383e4d] rounded-lg py-1.5 text-[11px] font-bold text-amber-300 cursor-pointer" title="Гроссмейстер">
+              <input type="checkbox" ${player.isGm ? 'checked' : ''} class="edit-gm accent-amber-400" />
+              <span>ГМ</span>
+            </label>
+            <div class="sm:col-span-2 flex items-center gap-1.5 justify-end">
+              <button type="button" class="save-edit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Сохранить</button>
+              <button type="button" class="cancel-edit-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-[#252932] hover:bg-[#323846] text-gray-300 transition">✕</button>
+            </div>
+          `;
+
+          editBox.querySelector('.save-edit-btn').addEventListener('click', () => {
+            const updatedName = editBox.querySelector('.edit-name').value.trim();
+            if (!updatedName) return;
+            player.name = updatedName;
+            player.elo = Math.max(100, Math.min(3800, Number(editBox.querySelector('.edit-elo').value) || 1200));
+            player.isGm = editBox.querySelector('.edit-gm').checked;
+            const updatedAv = editBox.querySelector('.edit-avatar').value.trim();
+            if (updatedAv) player.avatar = updatedAv;
+
+            editingRatingPlayerId = null;
+            saveAllStorage();
+            renderRatingList();
+            populateRankedSelect();
+            showToast(`Данные игрока «${player.name}» сохранены`, 'success');
+          });
+
+          editBox.querySelector('.cancel-edit-btn').addEventListener('click', () => {
+            editingRatingPlayerId = null;
+            renderRatingList();
+          });
+
+          card.appendChild(editBox);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 13. РАЗДЕЛ «ПРОФИЛЬ» И ИСТОРИЯ ПОСЛЕДНИХ МАТЧЕЙ
+     * =========================================================================
+     */
+    function initProfileSection() {
+      const nickInput = document.getElementById('profileNickInput');
+      const eloInput = document.getElementById('profileEloInput');
+      const gmCheckbox = document.getElementById('profileGmCheckbox');
+      const avatarUrlInput = document.getElementById('profileAvatarUrlInput');
+      const avatarFileInput = document.getElementById('profileAvatarFileInput');
+
+      avatarFileInput.addEventListener('change', () => {
+        const file = avatarFileInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          avatarUrlInput.value = reader.result;
+          document.getElementById('profilePageAvatar').src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('saveProfileBtn').addEventListener('click', () => {
+        const newNick = nickInput.value.trim();
+        if (newNick) profile.nick = newNick;
+        profile.elo = Math.max(100, Math.min(3800, Number(eloInput.value) || 1200));
+        profile.isGm = gmCheckbox.checked;
+        if (avatarUrlInput.value.trim()) profile.avatar = avatarUrlInput.value.trim();
+
+        saveAllStorage();
+        renderProfileUI();
+        syncPlayerBarsUI();
+        showToast('Профиль сохранён', 'success');
+      });
+
+      document.getElementById('clearMatchHistoryBtn').addEventListener('click', () => {
+        matchHistory = [];
+        saveAllStorage();
+        renderProfileUI();
+        showToast('История матчей очищена', 'info');
+      });
+
+      renderProfileUI();
+    }
+
+    function renderProfileUI() {
+      document.getElementById('headerAvatar').src = profile.avatar;
+      document.getElementById('headerNick').textContent = profile.nick;
+      document.getElementById('headerElo').textContent = String(profile.elo);
+
+      document.getElementById('profilePageAvatar').src = profile.avatar;
+      document.getElementById('profilePageDisplayName').textContent = profile.nick;
+      document.getElementById('profilePageGmBadge').classList.toggle('hidden', !profile.isGm);
+      document.getElementById('profilePageElo').textContent = String(profile.elo);
+
+      const total = profile.wins + profile.losses + profile.draws;
+      document.getElementById('profileStatsSummary').textContent =
+        `Матчей: ${total} • Побед: ${profile.wins} • Поражений: ${profile.losses} • Ничьих: ${profile.draws}`;
+
+      document.getElementById('profileNickInput').value = profile.nick;
+      document.getElementById('profileEloInput').value = profile.elo;
+      document.getElementById('profileGmCheckbox').checked = profile.isGm;
+      document.getElementById('profileAvatarUrlInput').value = profile.avatar;
+
+      const listEl = document.getElementById('recentMatchesList');
+      listEl.innerHTML = '';
+
+      if (matchHistory.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-8 text-xs text-gray-500">Сыгранных матчей пока нет</div>';
+        return;
+      }
+
+      for (const m of matchHistory) {
+        const badgeClass =
+          m.result === 'W'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            : m.result === 'L'
+              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+              : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+        const resLabel = m.result === 'W' ? 'Победа' : m.result === 'L' ? 'Поражение' : 'Ничья';
+
+        const card = document.createElement('div');
+        card.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-[#16181d] border border-[#292e3b]';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold px-2 py-0.5 rounded border ${badgeClass}">${resLabel}</span>
+              <span class="font-bold text-sm text-white truncate">vs ${m.opponentName}</span>
+              <span class="text-[11px] font-mono text-gray-400">(${m.opponentElo} ELO)</span>
+            </div>
+            <div class="text-[11px] text-gray-400 mt-1">${m.modeLabel} • ${m.date} • <span class="text-gray-300">${m.summary}</span></div>
+          </div>
+          <div class="font-mono text-sm font-extrabold shrink-0 ${m.eloDelta.startsWith('+') ? 'text-emerald-400' : m.eloDelta.startsWith('-') ? 'text-rose-400' : 'text-gray-400'}">
+            ${m.eloDelta}
+          </div>
+        `;
+        listEl.appendChild(card);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 14. НАВИГАЦИЯ ПО ВКЛАДКАМ И ИНИЦИАЛИЗАЦИЯ
+     * =========================================================================
+     */
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-[#769656] text-white shadow'
+          : 'nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-[#1e2128]';
+      });
+
+      document.querySelectorAll('.tab-content').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `tab-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('headerProfileBadge').addEventListener('click', () => {
+      switchTab('profile');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initHintWindowUI();
+      initGameModeControls();
+      initRatingSection();
+      initProfileSection();
+      syncPlayerBarsUI();
+      updateMoveCounterUI();
+      updateMoveHistoryUI();
+      updateTurnBadgeUI();
+      renderBoard();
+    });
+  </script>
+</body>
+</html>
