@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChessTV.org — Мировой рейтинг игроков, турниры 1v1 и статистика шахмат</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chess.js@1.0.0-beta.8/dist/esm/chess.js" type="module"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -368,6 +370,11 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <div id="chessjs-status" class="hidden lg:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-[#38414a] px-2.5 py-1 rounded text-sky-300" title="Состояние движка chess.js">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span>chess.js: готов</span>
+        </div>
+
         <div id="save-indicator" class="hidden sm:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-[#38414a] px-2.5 py-1 rounded text-[#929a9e]" title="Все изменения автоматически сохраняются в браузере">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span>Сохранено</span>
@@ -415,7 +422,145 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-[#252b31] border border-[#4c8bf5] text-white px-4 py-2.5 rounded shadow-xl text-xs font-semibold flex items-center gap-2"></div>
 
+  <script type="module">
+    import { Chess as EsmChess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0-beta.8/dist/esm/chess.js';
+    window.ChessEsm = EsmChess;
+    if (!window.Chess && EsmChess) {
+      window.Chess = EsmChess;
+    }
+    if (typeof window.updateChessJsIndicator === 'function') {
+      window.updateChessJsIndicator();
+    }
+  </script>
+
   <script>
+    // =========================================================================
+    // 0. CHESS.JS WRAPPER & PGN / FEN / MOVE ANALYZER
+    // =========================================================================
+    function createChessEngine(fenOrOptions) {
+      const Ctor = window.Chess || window.ChessEsm;
+      if (!Ctor) return null;
+      try {
+        if (fenOrOptions) {
+          return new Ctor(fenOrOptions);
+        }
+        return new Ctor();
+      } catch (err) {
+        console.warn('Ошибка инициализации chess.js:', err);
+        return null;
+      }
+    }
+
+    function updateChessJsIndicator() {
+      const el = document.getElementById('chessjs-status');
+      const engine = createChessEngine();
+      if (!el) return;
+      if (engine) {
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>chess.js: подключён</span>`;
+        el.className = 'hidden lg:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-emerald-500/40 px-2.5 py-1 rounded text-emerald-300';
+      } else {
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>chess.js: нет связи</span>`;
+        el.className = 'hidden lg:flex items-center gap-1.5 text-[11px] bg-[#1e2328] border border-amber-500/40 px-2.5 py-1 rounded text-amber-300';
+      }
+    }
+
+    function analyzePgnWithChessJs(pgnText) {
+      const cleanPgn = String(pgnText || '').trim();
+      if (!cleanPgn) {
+        return {
+          valid: false,
+          error: 'Введите PGN-запись партии',
+          movesCount: 0,
+          plyCount: 0,
+          result: '0.5-0.5',
+          fen: '',
+          statusText: 'Нет PGN'
+        };
+      }
+
+      const engine = createChessEngine();
+      if (!engine) {
+        return {
+          valid: false,
+          error: 'Библиотека chess.js не загрузилась (проверьте доступ к CDN)',
+          movesCount: 0,
+          plyCount: 0,
+          result: '0.5-0.5',
+          fen: '',
+          statusText: 'chess.js недоступен'
+        };
+      }
+
+      let loaded = false;
+      try {
+        if (typeof engine.loadPgn === 'function') {
+          const res = engine.loadPgn(cleanPgn, { strict: false });
+          loaded = res !== false;
+        } else if (typeof engine.load_pgn === 'function') {
+          loaded = Boolean(engine.load_pgn(cleanPgn, { sloppy: true }));
+        }
+      } catch (e) {
+        loaded = false;
+      }
+
+      if (!loaded) {
+        return {
+          valid: false,
+          error: 'Некорректный PGN или нелегальный ход по правилам chess.js',
+          movesCount: 0,
+          plyCount: 0,
+          result: '0.5-0.5',
+          fen: typeof engine.fen === 'function' ? engine.fen() : '',
+          statusText: 'Ошибка разбора PGN'
+        };
+      }
+
+      let history = [];
+      try {
+        history = typeof engine.history === 'function' ? engine.history() : [];
+      } catch (e) {
+        history = [];
+      }
+
+      const plyCount = Array.isArray(history) ? history.length : 0;
+      const movesCount = Math.max(1, Math.ceil(plyCount / 2));
+      const fen = typeof engine.fen === 'function' ? engine.fen() : '';
+
+      let detectedResult = null;
+      const pgnResultMatch = cleanPgn.match(/(1-0|0-1|1\/2-1\/2|0\.5-0\.5)\s*$/);
+      if (pgnResultMatch) {
+        detectedResult = pgnResultMatch[1] === '1/2-1/2' ? '0.5-0.5' : pgnResultMatch[1];
+      }
+
+      const isGameOver = typeof engine.isGameOver === 'function'
+        ? engine.isGameOver()
+        : (typeof engine.game_over === 'function' ? engine.game_over() : false);
+
+      const isCheckmate = typeof engine.isCheckmate === 'function'
+        ? engine.isCheckmate()
+        : (typeof engine.in_checkmate === 'function' ? engine.in_checkmate() : false);
+
+      let statusText = `Легальных ходов: ${movesCount} (${plyCount} полуходов)`;
+      if (isCheckmate) {
+        const turn = typeof engine.turn === 'function' ? engine.turn() : 'w';
+        statusText += turn === 'w' ? ' • Мат (победа Чёрных)' : ' • Мат (победа Белых)';
+        if (!detectedResult) detectedResult = turn === 'w' ? '0-1' : '1-0';
+      } else if (isGameOver) {
+        statusText += ' • Партия завершена';
+        if (!detectedResult) detectedResult = '0.5-0.5';
+      }
+
+      return {
+        valid: true,
+        movesCount,
+        plyCount,
+        result: detectedResult || '0.5-0.5',
+        fen,
+        history,
+        statusText
+      };
+    }
+
     // =========================================================================
     // 1. CONSTANTS & ARTWORK HELPERS
     // =========================================================================
@@ -487,20 +632,6 @@
     // =========================================================================
     // 2. FORMULA STATISTIC ENGINE (WINS / LOSSES / DRAWS / COLORS / ACCURACY)
     // =========================================================================
-    /*
-      Единая формула пересчёта статистики игрока от побед, поражений, ничьих и партий:
-      - Каждая партия считается за игрока (нечётные партии — Белыми, чётные — Чёрными, либо по заданному цвету):
-          * Победа (1.0 очко): +1 победа, +1 к победам за этот цвет.
-          * Ничья (0.5 очка): +1 ничья, +0.5 к результативности цвета.
-          * Поражение (0.0 очка): +1 поражение, штраф к рейтингу и точности.
-      - Процент побед Белыми (`whiteWin`) = (белые_очки / белые_партии) * 100
-      - Процент побед Чёрными (`blackWin`) = (чёрные_очки / чёрные_партии) * 100
-      - Winrate общий (`winRate`) = ((wins + 0.5 * draws) / totalGames) * 100
-      - Rating 2.0 = clamp(0.55, 1.75, 0.65 + winRateRatio * 0.72 + blackBonus * 0.08)
-      - Точность (accuracy) = clamp(65.0, 99.4, 82.0 + winRateRatio * 14.5 - lossRatio * 2.5)
-      - ELO = baseElo + round((winRateRatio - 0.50) * 140 + (wins - losses) * 3)
-      - Points = max(0, basePoints + wins * 16 + draws * 5 - losses * 12 + trophyBonus)
-    */
     function recomputePlayerStatsFromMatches(player, allMatches = [], allTournaments = []) {
       if (!player) return;
 
@@ -538,7 +669,6 @@
 
         matchGames.forEach((g, idx) => {
           const gNum = Number(g.gameNum) || (idx + 1);
-          // Чередуем цвета от матча и номера партии: при победе в матче чаще получаем выгодный цвет для наглядности
           const playedWhite = g.color
             ? (g.color === 'white')
             : (isA ? (gNum % 2 === 1) : (gNum % 2 === 0));
@@ -569,8 +699,8 @@
 
       const totalGames = Math.max(1, gamesCount);
       const effectivePoints = wins + draws * 0.5;
-      const winRateRatio = effectivePoints / totalGames; // 0.0 .. 1.0
-      const lossRatio = losses / totalGames; // 0.0 .. 1.0
+      const winRateRatio = effectivePoints / totalGames;
+      const lossRatio = losses / totalGames;
 
       const whiteWinPct = whiteGames > 0
         ? Math.round((whiteScore / whiteGames) * 100)
@@ -664,6 +794,12 @@
           playerBId: 'pl_2',
           scoreA: 2.5,
           scoreB: 1.5,
+          pgn: '[Event "PGL Chess Major Singapore 2026"]
+[White "Magnus"]
+[Black "Hikaru"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5 15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. Nf1 Rfe8 19. Ng3 Bf8 20. Bg5 Be7 21. Nf5 Bxf5 22. exf5 1-0',
           games: [
             { gameNum: 1, result: '1-0', moves: 44 },
             { gameNum: 2, result: '0.5-0.5', moves: 38 },
@@ -1055,6 +1191,7 @@
     }
 
     function render() {
+      updateChessJsIndicator();
       const root = document.getElementById('app-content');
       if (route.page === 'ranking') root.innerHTML = renderRankingPage();
       else if (route.page === 'player') root.innerHTML = renderPlayerProfilePage(route.id);
@@ -2689,7 +2826,7 @@
     }
 
     // =========================================================================
-    // 18. MATCHES 1v1 PAGE & MODALS
+    // 18. MATCHES 1v1 PAGE & MODALS (WITH CHESS.JS PGN VALIDATOR)
     // =========================================================================
     function renderMatchesPage() {
       const matches = [...appData.matches].reverse();
@@ -2697,7 +2834,7 @@
         <div class="flex items-center justify-between gap-2 mb-4">
           <div>
             <h1 class="text-xl font-extrabold text-white">Результаты матчей 1 на 1 и статистика партий</h1>
-            <p class="text-xs text-[#929a9e]">Победы и поражения автоматически пересчитывают рейтинг, точность и % побед белыми/чёрными</p>
+            <p class="text-xs text-[#929a9e]">Победы и поражения автоматически пересчитывают рейтинг, точность и % побед белыми/чёрными • Поддержка проверки PGN через chess.js</p>
           </div>
           <button onclick="openAddStandaloneMatchModal()" class="hltv-btn hltv-btn-primary">+ Добавить матч 1v1</button>
         </div>
@@ -2726,6 +2863,7 @@
                   <span class="w-20 shrink-0">${escHtml(m.date)}</span>
                   <span class="bg-[#282f37] px-2 py-0.5 rounded text-[11px] font-semibold text-[#cbd5e1]">${escHtml(m.tournamentName || 'Матч 1v1')}</span>
                   ${m.stage ? `<span class="text-[11px] text-[#4c8bf5] font-bold">${escHtml(m.stage)}</span>` : ''}
+                  ${m.pgn ? `<span class="text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded font-bold">PGN</span>` : ''}
                 </div>
 
                 <div class="flex items-center justify-between sm:justify-end gap-3">
@@ -2790,6 +2928,15 @@
           </div>
         </div>
 
+        <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-sky-300">Проверка партии через chess.js (PGN)</label>
+            <button type="button" onclick="runChessJsPgnCheck()" class="hltv-btn !py-1 !px-2.5 text-[11px]">♞ Проверить PGN</button>
+          </div>
+          <textarea id="sm-pgn" rows="3" class="hltv-input text-xs font-mono" placeholder="Например: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0"></textarea>
+          <div id="sm-pgn-status" class="text-[11px] text-[#929a9e]">Вставьте PGN и нажмите «Проверить PGN» для проверки легальности ходов и подсчёта длины партии.</div>
+        </div>
+
         <div class="space-y-1.5">
           <div class="text-xs font-bold text-[#929a9e]">Результаты партий матча (всю статистику пересчитает формула):</div>
           ${[1, 2, 3, 4].map(g => `
@@ -2813,6 +2960,21 @@
       openModal('Добавить матч 1 на 1', body, footer);
     }
 
+    function runChessJsPgnCheck() {
+      const pgnText = document.getElementById('sm-pgn')?.value || '';
+      const statusEl = document.getElementById('sm-pgn-status');
+      const analysis = analyzePgnWithChessJs(pgnText);
+      if (!statusEl) return;
+
+      if (analysis.valid) {
+        statusEl.className = 'text-[11px] text-emerald-300 font-semibold';
+        statusEl.textContent = `✓ ${analysis.statusText} • Итог по PGN: ${analysis.result}`;
+      } else {
+        statusEl.className = 'text-[11px] text-rose-300 font-semibold';
+        statusEl.textContent = `✕ ${analysis.error}`;
+      }
+    }
+
     function saveStandaloneMatch() {
       const playerAId = document.getElementById('sm-pl-a').value;
       const playerBId = document.getElementById('sm-pl-b').value;
@@ -2820,6 +2982,9 @@
         showToast('Выберите двух разных игроков!', true);
         return;
       }
+
+      const pgnRaw = document.getElementById('sm-pgn')?.value?.trim() || '';
+      const pgnAnalysis = pgnRaw ? analyzePgnWithChessJs(pgnRaw) : null;
 
       let scoreA = 0, scoreB = 0;
       const games = [1, 2, 3, 4].map(g => {
@@ -2830,7 +2995,7 @@
         return {
           gameNum: g,
           result: res,
-          moves: 38 + g * 4
+          moves: (g === 1 && pgnAnalysis && pgnAnalysis.valid) ? pgnAnalysis.movesCount : (38 + g * 4)
         };
       });
 
@@ -2844,6 +3009,7 @@
         playerBId,
         scoreA,
         scoreB,
+        pgn: pgnRaw || undefined,
         games
       });
 
@@ -2860,6 +3026,7 @@
       if (!m) return;
       const pA = getPlayerById(m.playerAId);
       const pB = getPlayerById(m.playerBId);
+      const pgnCheck = m.pgn ? analyzePgnWithChessJs(m.pgn) : null;
 
       const body = `
         <div class="flex items-center justify-between bg-[#1e2328] p-3.5 rounded border border-[#363e47]">
@@ -2875,6 +3042,14 @@
             ${pB ? `<img src="${escHtml(pB.photo)}" class="w-9 h-9 rounded-full object-cover object-top" />` : ''}
           </div>
         </div>
+
+        ${m.pgn ? `
+          <div class="bg-[#1e2328] p-3 rounded border border-[#363e47] space-y-1.5">
+            <div class="text-xs font-bold text-sky-300">PGN запись (chess.js)</div>
+            <pre class="text-[11px] font-mono text-[#cbd5e1] bg-[#14171a] p-2.5 rounded border border-[#2f3740] overflow-x-auto whitespace-pre-wrap">${escHtml(m.pgn)}</pre>
+            ${pgnCheck && pgnCheck.valid ? `<div class="text-[11px] text-emerald-300">${escHtml(pgnCheck.statusText)}</div>` : ''}
+          </div>
+        ` : ''}
 
         <table class="w-full text-left text-xs border-collapse">
           <thead>
