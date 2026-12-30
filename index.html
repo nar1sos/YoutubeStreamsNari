@@ -1920,16 +1920,48 @@
       return placements;
     }
 
+    function isTournamentCompleted(tour) {
+      if (!tour) return false;
+      const po = tour.playoff;
+      if (po && po.championId) return true;
+      if (po && Array.isArray(po.rounds) && po.rounds.length > 0) {
+        const finalRound = po.rounds[po.rounds.length - 1];
+        const finalMatch = finalRound?.matches?.[0];
+        if (finalMatch && finalMatch.winnerId) return true;
+      }
+      return false;
+    }
+
+    function extractSortTs(objId, dateStr, yearStr) {
+      if (dateStr) {
+        const t = Date.parse(dateStr);
+        if (!isNaN(t)) return t;
+      }
+      if (objId && typeof objId === 'string') {
+        const m = objId.match(/(\d{10,13})/);
+        if (m) return Number(m[1]);
+      }
+      const yr = Number(yearStr);
+      if (yr > 1900) return Date.UTC(yr, 0, 1);
+      return 0;
+    }
+
     function snapshotTournamentToHistory(tour) {
-      if (!tour) return;
+      if (!tour || !isTournamentCompleted(tour)) return;
       if (!Array.isArray(appData.tournamentHistory)) appData.tournamentHistory = [];
       const placements = computeTourPlacements(tour);
+      const po = tour.playoff;
+      const finalRound = po?.rounds?.[po.rounds.length - 1];
+      const championId = po?.championId || finalRound?.matches?.[0]?.winnerId || null;
       const existingIdx = appData.tournamentHistory.findIndex(h => h.tournamentId === tour.id || (h.name && h.name === tour.name && h.year === tour.year));
       const entry = {
         tournamentId: tour.id,
         name: tour.name,
         year: tour.year || '2026',
         isWorldChamp: Boolean(tour.isWorldChamp),
+        completed: true,
+        championId,
+        completedAt: Date.now(),
         placements
       };
       if (existingIdx !== -1) appData.tournamentHistory[existingIdx] = entry;
@@ -1940,26 +1972,48 @@
       if (!player) return [];
       const byKey = new Map(); // normalized name -> entry
 
+      // Build a set of known completed tournaments (someone won them)
+      const completedNames = new Set();
+      (appData.tournaments || []).forEach(tour => {
+        if (isTournamentCompleted(tour)) completedNames.add(String(tour.name || '').trim().toLowerCase());
+      });
+      (appData.tournamentHistory || []).forEach(h => {
+        const hasWinner = h.completed !== false && (h.championId || Object.values(h.placements || {}).some(r => r.place === '1'));
+        if (hasWinner) completedNames.add(String(h.name || '').trim().toLowerCase());
+      });
+      (appData.players || []).forEach(pl => {
+        (pl.trophies || []).forEach(tr => {
+          if (tr.name) completedNames.add(String(tr.name).trim().toLowerCase());
+        });
+      });
+      (appData.matches || []).forEach(m => {
+        if (m.stage && m.stage.includes('Гранд-финал') && m.tournamentName && Number(m.scoreA) !== Number(m.scoreB)) {
+          completedNames.add(String(m.tournamentName).trim().toLowerCase());
+        }
+      });
+
       const upsert = (key, entry) => {
         if (!key) return;
         const norm = String(key).trim().toLowerCase();
-        if (!norm) return;
+        if (!norm || !completedNames.has(norm)) return;
         const prev = byKey.get(norm);
         if (!prev) {
           byKey.set(norm, entry);
         } else {
-          // Prefer more specific/better rank (e.g. '1' over 'Участие')
           if ((entry.rank || 99) < (prev.rank || 99)) {
-            byKey.set(norm, { ...prev, ...entry });
+            byKey.set(norm, { ...prev, ...entry, sortTs: Math.max(prev.sortTs || 0, entry.sortTs || 0) });
           } else if (entry.place === '1' && prev.place !== '1') {
-            byKey.set(norm, { ...prev, ...entry });
+            byKey.set(norm, { ...prev, ...entry, sortTs: Math.max(prev.sortTs || 0, entry.sortTs || 0) });
+          } else {
+            prev.sortTs = Math.max(prev.sortTs || 0, entry.sortTs || 0);
           }
           if (entry.isWorldChamp) byKey.get(norm).isWorldChamp = true;
         }
       };
 
-      // 1. Active tournaments
+      // 1. Active completed tournaments only
       (appData.tournaments || []).forEach(tour => {
+        if (!isTournamentCompleted(tour)) return;
         const plMap = computeTourPlacements(tour);
         const rec = plMap[player.id];
         if (rec) {
@@ -1970,13 +2024,16 @@
             place: rec.place,
             rank: rec.rank,
             isWorldChamp: Boolean(tour.isWorldChamp),
+            sortTs: extractSortTs(tour.id, null, tour.year),
             source: 'active'
           });
         }
       });
 
-      // 2. Saved snapshots of deleted tournaments
+      // 2. Saved snapshots of deleted completed tournaments
       (appData.tournamentHistory || []).forEach(h => {
+        const hasWinner = h.completed !== false && (h.championId || Object.values(h.placements || {}).some(r => r.place === '1'));
+        if (!hasWinner) return;
         const rec = h.placements && h.placements[player.id];
         if (rec) {
           upsert(h.name, {
@@ -1986,12 +2043,13 @@
             place: rec.place,
             rank: rec.rank,
             isWorldChamp: Boolean(h.isWorldChamp),
+            sortTs: h.completedAt || extractSortTs(h.tournamentId, null, h.year),
             source: 'snapshot'
           });
         }
       });
 
-      // 3. Trophies in team profile (even if tournament was deleted earlier)
+      // 3. Trophies in team profile (always completed tournaments with a winner)
       (player.trophies || []).forEach(tr => {
         upsert(tr.name, {
           tournamentId: tr.tournamentId || null,
@@ -2000,15 +2058,17 @@
           place: '1',
           rank: 1,
           isWorldChamp: Boolean(tr.isWorldChamp),
+          sortTs: extractSortTs(tr.id, null, tr.year),
           source: 'trophy'
         });
       });
 
-      // 4. Match history (recovers deleted tournaments where team played matches!)
+      // 4. Match history (only for tournaments confirmed completed & won by someone)
       (appData.matches || []).forEach(m => {
         if (m.playerAId !== player.id && m.playerBId !== player.id) return;
         const tName = m.tournamentName || '';
         if (!tName || tName === 'CS2 LAN / Bo3' || tName === 'Матч Bo3') return;
+        if (!completedNames.has(String(tName).trim().toLowerCase())) return;
         const yr = m.date ? String(m.date).slice(0, 4) : '2026';
         let guessedPlace = 'Участие';
         let guessedRank = 99;
@@ -2030,14 +2090,17 @@
           place: guessedPlace,
           rank: guessedRank,
           isWorldChamp: false,
+          sortTs: extractSortTs(m.id, m.date, yr),
           source: 'match'
         });
       });
 
-      // Sort newest year first, then best rank
+      // Strict chronological order: newest tournaments on top, earliest on bottom
       return Array.from(byKey.values()).sort((a, b) => {
         const yDiff = Number(b.year || 0) - Number(a.year || 0);
         if (yDiff !== 0) return yDiff;
+        const tsDiff = (b.sortTs || 0) - (a.sortTs || 0);
+        if (tsDiff !== 0) return tsDiff;
         return (a.rank || 99) - (b.rank || 99);
       });
     }
